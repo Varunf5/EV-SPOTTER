@@ -1,0 +1,229 @@
+:root {
+    --primary-color: #4CAF50;      /* Base green */
+    --secondary-color: #66BB6A;    /* Slightly lighter green for hover */
+    --accent-color: #81C784;       /* Light green for backgrounds */
+    --text-color: #333;
+    --light-text: #666;
+    --background-color: #f5f5f5;
+    --card-background: #ffffff;
+    --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    --success-color: #4CAF50;
+    --warning-color: #FFC107;
+    --error-color: #F44336;
+}
+
+body {
+    background-color: var(--background-color);
+    color: var(--text-color);
+    font-family: Arial, sans-serif;
+}
+
+button, .button {
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+button:hover, .button:hover {
+    background-color: var(--secondary-color);
+}
+
+input, select, textarea {
+    border: 1px solid var(--primary-color);
+    padding: 8px;
+    border-radius: 4px;
+}
+
+input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--accent-color);
+    border-color: var(--primary-color);
+}
+
+.card, .container {
+    background-color: var(--card-background);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--accent-color);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    color: var(--text-color);
+}
+
+a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--secondary-color);
+    text-decoration: underline;
+}
+
+.success-message {
+    background-color: var(--accent-color);
+    color: var(--primary-color);
+    padding: 10px;
+    border-radius: 4px;
+    margin: 10px 0;
+}
+
+.error-message {
+    background-color: #ffebee;
+    color: #c62828;
+    padding: 10px;
+    border-radius: 4px;
+    margin: 10px 0;
+}
+
+/* Navigation styles */
+nav {
+    background-color: var(--primary-color);
+    padding: 15px;
+}
+
+nav a {
+    color: white;
+    margin: 0 10px;
+}
+
+nav a:hover {
+    color: var(--secondary-color);
+    text-decoration: none;
+}
+
+/* Table styles */
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+td, th {
+    border: 1px solid var(--accent-color);
+    padding: 8px;
+}
+
+tr:nth-child(even) {
+    background-color: var(--background-color);
+}
+
+/* Form styles */
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    color: var(--text-color);
+    display: block;
+    margin-bottom: 5px;
+}
+
+/* Status indicators */
+.status-active {
+    color: var(--primary-color);
+}
+
+.status-pending {
+    color: #FFA000;
+}
+
+.status-inactive {
+    color: #C62828;
+}
+
+/* Button styles */
+.btn-primary {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: var(--secondary-color);
+}
+
+/* Navbar styles */
+.navbar {
+    background-color: var(--primary-color);
+}
+
+.navbar a:hover {
+    background-color: var(--secondary-color);
+}
+
+/* Status badges */
+.status-badge {
+    background-color: var(--accent-color);
+    color: var(--primary-color);
+}
+
+/* Calendar styles */
+.calendar-day.available {
+    background-color: var(--accent-color);
+    color: var(--primary-color);
+}
+
+/* Time slot styles */
+.time-slot.selected {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+.time-slot:hover {
+    background-color: var(--secondary-color);
+    color: white;
+}
+
+/* Station marker styles */
+.station-marker.available {
+    border-color: var(--primary-color);
+}
+
+/* Feature cards */
+.feature-icon {
+    color: var(--primary-color);
+}
+
+/* Station cards */
+.station-info h3 {
+    color: var(--primary-color);
+}
+
+/* Profile section */
+.profile-section {
+    border-top: 3px solid var(--primary-color);
+}
+
+/* Booking status */
+.status-booked, .status-completed {
+    background-color: var(--accent-color);
+    color: var(--primary-color);
+}
+
+/* Hero section */
+.hero {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+}
+
+/* Search filters */
+.filter-group select:focus {
+    border-color: var(--primary-color);
+}
+
+/* Map controls */
+.leaflet-control-zoom a {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+.leaflet-control-zoom a:hover {
+    background-color: var(--secondary-color);
+} 

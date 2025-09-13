@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Status - EV Charging Stations</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #333;
+            padding: 15px;
+            color: white;
+        }
+
+        .navbar-left {
+            display: flex;
+            gap: 20px;
+        }
+
+        .navbar-left a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+
+        .navbar-left a:hover {
+            background-color: #575757;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .status-card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .status-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .status-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .status-message {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .booking-details {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .booking-details h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .detail-item {
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+
+        .detail-item h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .detail-item p {
+            margin: 5px 0;
+            color: #666;
+        }
+
+        .qr-section {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .qr-code {
+            margin: 20px auto;
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        .download-btn {
+            margin-top: 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .download-btn:hover {
+            background-color: #45a049;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: #666;
+            color: white;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status-booked {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status-completed {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-cancelled {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-left">
+            <a href="User.html">Home</a>
+            <a href="User.html#findNearestBtn">Find Stations</a>
+            <a href="Profile.html">Profile</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="status-card">
+            <div class="status-icon">✅</div>
+            <h1 class="status-title">Booking Confirmed!</h1>
+            <p class="status-message">Your charging station booking has been successfully confirmed.</p>
+            <span class="status-badge status-booked">Booked</span>
+        </div>
+
+        <div class="booking-details">
+            <h2>Booking Details</h2>
+            <div class="detail-grid" id="bookingDetails">
+                <!-- Booking details will be populated here -->
+            </div>
+        </div>
+
+        <div class="qr-section">
+            <h2>Booking QR Code</h2>
+            <p>Show this QR code at the charging station</p>
+            <div class="qr-code" id="qrcode"></div>
+            <a id="downloadQR" class="download-btn">Download QR Code</a>
+        </div>
+
+        <div class="action-buttons">
+            <a href="User.html" class="btn btn-primary">Back to Home</a>
+            <a href="Profile.html" class="btn btn-secondary">View All Bookings</a>
+        </div>
+    </div>
+
+    <script>
+        async function fetchBookingDetails() {
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const bookingId = urlParams.get('id');
+                const token = localStorage.getItem('token');
+
+                if (!token) {
+                    window.location.href = 'Login.html';
+                    return;
+                }
+
+                const response = await fetch(`http://localhost:3001/bookings/${bookingId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.status === 401) {
+                    localStorage.removeItem('token');
+                    window.location.href = 'Login.html';
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error('Failed to fetch booking details');
+                }
+
+                const data = await response.json();
+                displayBookingDetails(data.booking);
+                generateQRCode(data.booking);
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to fetch booking details');
+            }
+        }
+
+        function displayBookingDetails(booking) {
+            const detailsContainer = document.getElementById('bookingDetails');
+            
+            // Calculate duration
+            const startTime = new Date(`2000-01-01T${booking.startTime}`);
+            const endTime = new Date(`2000-01-01T${booking.endTime}`);
+            const durationHours = (endTime - startTime) / (1000 * 60 * 60);
+            
+            // Calculate estimated cost
+            const estimatedCost = durationHours * booking.pricePerKWh * booking.powerOutput;
+            
+            detailsContainer.innerHTML = `
+                <div class="detail-item">
+                    <h3>Station Information</h3>
+                    <p><strong>Station Name:</strong> ${booking.stationName || 'N/A'}</p>
+                    <p><strong>Location:</strong> ${booking.location || 'N/A'}</p>
+                    <p><strong>Address:</strong> ${booking.address || 'N/A'}</p>
+                    <p><strong>Contact:</strong> ${booking.contact || 'N/A'}</p>
+                </div>
+                <div class="detail-item">
+                    <h3>Booking Time</h3>
+                    <p><strong>Date:</strong> ${new Date(booking.date).toLocaleDateString()}</p>
+                    <p><strong>Time:</strong> ${booking.startTime} - ${booking.endTime}</p>
+                    <p><strong>Duration:</strong> ${durationHours} hour(s)</p>
+                    <p><strong>Status:</strong> <span class="status-badge status-${booking.status.toLowerCase()}">${booking.status}</span></p>
+                </div>
+                <div class="detail-item">
+                    <h3>Port Details</h3>
+                    <p><strong>Port Number:</strong> ${booking.portNumber || 'N/A'}</p>
+                    <p><strong>Port Type:</strong> ${booking.portType || 'N/A'}</p>
+                    <p><strong>Power Output:</strong> ${booking.powerOutput || 'N/A'} kW</p>
+                    <p><strong>Price per kWh:</strong> ₹${booking.pricePerKWh || 'N/A'}</p>
+                </div>
+                <div class="detail-item">
+                    <h3>Additional Information</h3>
+                    <p><strong>Amenities:</strong> ${booking.amenities ? booking.amenities.join(', ') : 'No amenities listed'}</p>
+                    <p><strong>Operating Hours:</strong> ${booking.operatingHours || '24/7'}</p>
+                    <p><strong>Estimated Cost:</strong> ₹${estimatedCost.toFixed(2)}</p>
+                    <p><strong>Booking ID:</strong> ${booking._id}</p>
+                </div>
+            `;
+
+            // Update status in the status card
+            const statusBadge = document.querySelector('.status-badge');
+            statusBadge.textContent = booking.status;
+            statusBadge.className = `status-badge status-${booking.status.toLowerCase()}`;
+        }
+
+        function generateQRCode(booking) {
+            const qrData = {
+                bookingId: booking._id,
+                stationId: booking.stationId,
+                stationName: booking.stationName,
+                date: booking.date,
+                startTime: booking.startTime,
+                endTime: booking.endTime,
+                portNumber: booking.portNumber,
+                powerOutput: booking.powerOutput,
+                pricePerKWh: booking.pricePerKWh,
+                location: booking.location,
+                status: booking.status
+            };
+
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = ''; // Clear previous QR code
+
+            // Generate QR code
+            QRCode.toCanvas(qrContainer, JSON.stringify(qrData), {
+                width: 256, // Increased size for better readability
+                margin: 4,
+                color: {
+                    dark: '#000000',
+                    light: '#ffffff'
+                }
+            }, function(error) {
+                if (error) {
+                    console.error('Error generating QR code:', error);
+                    qrContainer.innerHTML = '<p style="color: red;">Failed to generate QR code</p>';
+                }
+            });
+
+            // Setup download button
+            const downloadBtn = document.getElementById('downloadQR');
+            downloadBtn.addEventListener('click', () => {
+                const canvas = qrContainer.querySelector('canvas');
+                if (canvas) {
+                    const image = canvas.toDataURL("image/png");
+                    const link = document.createElement('a');
+                    link.href = image;
+                    link.download = `booking-qr-${booking._id}.png`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                } else {
+                    alert('QR code not available for download');
+                }
+            });
+        }
+
+        // Fetch booking details when page loads
+        fetchBookingDetails();
+    </script>
+</body>
+</html> 

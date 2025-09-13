@@ -3,488 +3,1553 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Find Electric Charging Stations</title>
+    <title>EV Charging Stations - Find Your Nearest Station</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
     <style>
-        /* General Styling */
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        :root {
+            --primary-color: #4CAF50;      /* Base green */
+            --secondary-color: #66BB6A;    /* Slightly lighter green for hover */
+            --accent-color: #81C784;       /* Light green for backgrounds */
+            --text-color: #333;
+            --light-text: #666;
+            --background-color: #f5f5f5;
+            --card-background: #ffffff;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
             margin: 0;
             padding: 0;
-            background-color: #f9f9f9;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
+            box-sizing: border-box;
         }
 
-        /* Navbar Styling */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
         .navbar {
-            display: flex;
-            width: 100%;
-            justify-content: space-around;
-            align-items: center;
-            background-color: #333;
-            padding: 15px;
+            background-color: var(--card-background);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow);
             position: fixed;
+            width: 100%;
             top: 0;
-            left: 0;
             z-index: 1000;
-            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
-        }
-
-        .navbar a {
-            color: white;
-            text-decoration: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            transition: background-color 0.3s ease;
-        }
-
-        .navbar a:hover {
-            background-color: #575757;
-        }
-
-        /* Main Container Styling */
-        .container {
-
             display: flex;
-            width: 90%;
-            max-width: 1200px;
-            margin-top: 100px;
-            padding: 60px;
-            background-color: #fff;
-            border-radius: 10px;
-            box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.1);
             justify-content: space-between;
             align-items: center;
         }
 
-        /* Text Section */
-        .text-section {
-            text-align: center;
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-decoration: none;
         }
 
-        .text-section h1 {
-            font-size: 2.5em;
-            color: #333;
-            margin: 0;
-            line-height: 1.2;
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
         }
 
-        /* Button Styling */
-        .btn, .btn2 {
-            padding: 12px 24px;
-            font-size: 18px;
-            background-color: #4CAF50;
-            color: white;
+        .nav-links a {
+            color: var(--text-color);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary-color);
+        }
+
+        .auth-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1.5rem;
+            border-radius: 25px;
             border: none;
-            border-radius: 5px;
+            font-weight: 500;
             cursor: pointer;
-            transition: background-color 0.3s ease;
+            transition: all 0.3s;
         }
 
-        .btn:hover, .btn2:hover {
-            background-color: #45a049;
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
         }
 
-        /* Form Containers */
-        .form-container {
-            width: 90%;
-            max-width: 1200px;
-            margin-top: 40px;
+        .btn-outline {
+            background-color: transparent;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .hero {
+            padding: 8rem 2rem 4rem;
+            text-align: center;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto 2rem;
+        }
+
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+        }
+
+        .search-filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .radius-selector {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .radius-selector input[type="range"] {
+            flex: 1;
+            height: 5px;
+            -webkit-appearance: none;
+            background: #ddd;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .radius-selector input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .radius-value {
+            min-width: 60px;
+            text-align: right;
+            font-weight: 500;
+        }
+
+        .filter-group {
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 0.5rem;
         }
 
-        .form-box {
-            width: 80%;
-            padding: 30px;
-            background-color: #f4f4f4;
-            border-radius: 10px;
-            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
-            margin-top: 20px;
+        .filter-group label {
+            font-size: 0.9rem;
+            color: var(--light-text);
         }
 
-        .form-box h2, .form-box h3 {
-            color: #333;
-            font-size: 1.5em;
-            margin-top: 0;
-        }
-
-        /* Form Elements */
-        label {
-            font-size: 16px;
-            margin: 10px 0 5px;
-            color: #333;
-        }
-
-        select, input {
-            width: 100%;
-            padding: 10px;
-            font-size: 16px;
+        .filter-group select,
+        .filter-group input {
+            padding: 0.5rem;
+            border: 2px solid #eee;
             border-radius: 5px;
-            border: 1px solid #ddd;
-            margin-bottom: 15px;
+            font-size: 0.9rem;
         }
 
-        /* Modal Styles */
-        #confirmation-modal {
-            display: none;
-            position: fixed;
-            z-index: 1;
-            left: 0;
-            top: 0;
+        .search-input {
             width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.4);
+            padding: 1rem;
+            border: 2px solid #eee;
+            border-radius: 25px;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .features {
+            padding: 4rem 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: var(--card-background);
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+        
+        .map-container {
+            height: 500px;
+            margin: 2rem;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .station-list {
+            padding: 2rem;
+        }
+
+        .station-card {
+            background: var(--card-background);
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            box-shadow: var(--shadow);
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 1rem;
+            align-items: center;
+            transition: transform 0.3s;
+        }
+
+        .station-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .charging-info {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eee;
+        }
+
+        .charging-speed {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: #E3F2FD;
+            color: var(--primary-color);
+            border-radius: 15px;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .charging-time {
+            color: var(--light-text);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .nearby-amenities {
+            margin-top: 1rem;
+        }
+
+        .amenity-category {
+            margin-bottom: 0.5rem;
+        }
+
+        .amenity-category h4 {
+            color: var(--primary-color);
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .amenity-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .amenity-item {
+            background: #f5f5f5;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            color: var(--text-color);
+        }
+
+        .station-info h3 {
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .station-stats {
+            display: flex;
+            gap: 1rem;
+            color: var(--light-text);
+            font-size: 0.9rem;
+        }
+
+        .availability {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-available {
+            background-color: #4CAF50;
+        }
+
+        .status-busy {
+            background-color: #F44336;
+        }
+
+        .station-rating {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .rating-stars {
+            color: var(--accent-color);
+        }
+
+        .reviews-count {
+            color: var(--light-text);
+            font-size: 0.9rem;
+        }
+
+        .booking-calendar {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            z-index: 1000;
+            display: none;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 0.5rem;
+        }
+
+        .calendar-day {
+            padding: 0.5rem;
+            text-align: center;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .calendar-day:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .calendar-day.available {
+            background-color: #E8F5E9;
+            color: #2E7D32;
+        }
+
+        .calendar-day.unavailable {
+            background-color: #FFEBEE;
+            color: #C62828;
+        }
+
+        .favorite-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--light-text);
+            transition: color 0.3s;
+        }
+
+        .favorite-btn.active {
+            color: var(--accent-color);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .station-marker {
+            width: 30px;
+            height: 30px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
             align-items: center;
             justify-content: center;
-        }
-
-        .modal-content {
-            background-color: #fff;
-            padding: 20px;
-            width: 80%;
-            max-width: 600px;
-            border-radius: 10px;
-            margin: auto;
-            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
-            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
             position: relative;
         }
 
-        .close-button {
-            color: #aaa;
-            font-size: 28px;
-            font-weight: bold;
+        .station-marker::after {
+            content: '';
             position: absolute;
-            top: 10px;
-            right: 10px;
-            cursor: pointer;
-            transition: color 0.3s ease;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid white;
         }
 
-        .close-button:hover, .close-button:focus {
-            color: #000;
+        .station-marker.available {
+            border: 2px solid #4CAF50;
         }
-        .btn{
-            margin-left: 40px;
+
+        .station-marker.busy {
+            border: 2px solid #F44336;
         }
-        .btn2{
-            margin-bottom: 20px;
+
+        .station-marker .port-count {
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
         }
-        
-    
+
+        .station-popup {
+            min-width: 300px;
+            padding: 15px;
+        }
+
+        .station-popup h3 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .station-popup .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .station-popup .info-label {
+            color: var(--light-text);
+            font-weight: 500;
+            min-width: 120px;
+        }
+
+        .station-popup .info-value {
+            color: var(--text-color);
+            text-align: right;
+        }
+
+        .station-popup .amenities {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+
+        .station-popup .amenity-tag {
+            display: inline-block;
+            background: #f0f0f0;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+
+        .station-popup .actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .station-popup .btn {
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+
+        .error-message {
+            background: #FFEBEE;
+            color: #C62828;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .time-slots {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .time-slot {
+            padding: 0.5rem;
+            border: 1px solid var(--primary-color);
+            border-radius: 5px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .time-slot:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .time-slot.selected {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .confirm-booking {
+            margin-top: 1rem;
+            text-align: center;
+        }
+
+        .confirm-booking button {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .confirm-booking button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .hero h1 {
+                font-size: 2rem;
+            }
+            
+            .station-card {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .no-stations {
+            text-align: center;
+            padding: 2rem;
+            background-color: #f5f5f5;
+            border-radius: 8px;
+            color: #666;
+            margin: 1rem 0;
+        }
     </style>
 </head>
 <body>
-
-    <!-- Navbar -->
-    <div class="navbar">
-        <a href="#mapSection">Maps</a>
-        <a href="#searchForm">Book a Slot</a>
-        <a href="#booking-modal" onclick="viewBooking()">My Bookings</a>
-        <a href="#" onclick="logout()">Logout</a>
-    </div>
-
-    <!-- Main Container -->
-    <div class="container" id="mapSection">
-        <div class="text-section">
-            <h1>Electric Charging Stations Near You</h1>
+    <nav class="navbar">
+        <a href="/User.html" class="logo">EV Charge</a>
+        <div class="nav-links">
+            <a href="#find-stations">Find Stations</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#about">About</a>
         </div>
-        <div class="leftside">
-            <div class="img">
-                <img id="maps-logo" src="maps.png" alt="Google Maps Icon" width="300" >
+        <div class="auth-buttons">
+            <a href="Login.html" class="btn btn-outline">Login</a>
+            <a href="Register.html" class="btn btn-primary">Register</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <h1>Find Your Nearest EV Charging Station</h1>
+        <p>Locate and book charging stations across Vijayawada with real-time availability</p>
+        <div class="search-container">
+            <input type="text" class="search-input" placeholder="Enter your location...">
+            <div class="radius-selector">
+                <label>Search Radius:</label>
+                <input type="range" id="radiusSlider" min="1" max="20" value="5" step="1">
+                <span class="radius-value" id="radiusValue">5 km</span>
             </div>
-            <button class="btn" id="findStations">Find Charging Stations</button>
+            <div class="search-filters">
+                <div class="filter-group">
+                    <label>Power Output</label>
+                    <select id="powerFilter">
+                        <option value="">All</option>
+                        <option value="100">100kW+</option>
+                        <option value="150">150kW+</option>
+                        <option value="200">200kW+</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Price Range</label>
+                    <select id="priceFilter">
+                        <option value="">All</option>
+                        <option value="0.3">Under ₹0.3/kWh</option>
+                        <option value="0.4">Under ₹0.4/kWh</option>
+                        <option value="0.5">Under ₹0.5/kWh</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Availability</label>
+                    <select id="availabilityFilter">
+                        <option value="">All</option>
+                        <option value="available">Available Now</option>
+                        <option value="busy">Busy</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-primary" style="width: 100%;">Search Stations</button>
+        </div>
+    </section>
+
+    <section class="features">
+        <div class="feature-card">
+            <div class="feature-icon">⚡</div>
+            <h3>Fast Charging</h3>
+            <p>Access high-speed charging stations across the city</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📱</div>
+            <h3>Easy Booking</h3>
+            <p>Book your charging slot with just a few clicks</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">💰</div>
+            <h3>Competitive Pricing</h3>
+            <p>Get the best rates for your charging needs</p>
+        </div>
+    </section>
+
+    <div class="map-container" id="map"></div>
+
+    <section class="station-list">
+        <h2>Available Stations</h2>
+        <div id="stationsList">
+            <!-- Stations will be populated here -->
+        </div>
+    </section>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="booking-calendar" id="bookingCalendar">
+        <div class="calendar-header">
+            <h3>Select Date and Time</h3>
+            <button class="btn btn-outline" onclick="closeCalendar()">Close</button>
+        </div>
+        <div class="calendar-grid" id="calendarGrid">
+            <!-- Calendar days will be populated here -->
+        </div>
+        <div class="time-slots" id="timeSlots">
+            <!-- Time slots will be populated here -->
+        </div>
+        <div class="confirm-booking">
+            <button id="confirmBookingBtn" onclick="confirmBooking()" disabled>Confirm Booking</button>
         </div>
     </div>
 
-    <!-- Form Containers -->
-    <div class="form-box">
-        <h3>Estimate Charging Time</h3>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let map;
+        let userMarker;
+        let watchId;
+        let stations = [];
+        let currentRadius = 5; // Default radius in km
+        let radiusCircle;
+        let selectedTimeSlot = null;
+        let selectedDate = null;
+
+        function initMap() {
+            // Initialize map with a world view
+            map = L.map('map').setView([0, 0], 2);
         
-        <label for="batteryCapacity">Select Battery Capacity (kWh):</label>
-        <select id="batteryCapacity">
-            <option value="40">40 kWh</option>
-            <option value="50">50 kWh</option>
-            <option value="60">60 kWh</option>
-            <option value="75">75 kWh</option>
-            <option value="100">100 kWh</option>
-        </select>
-    
-        <label for="batteryPercentage">Current Battery Percentage:</label>
-        <input type="number" id="batteryPercentage" placeholder="Enter battery percentage (0-100)" min="0" max="100" required>
-    
-        <button type="button" id="calculateChargeTimeBtn" class="btn2">Calculate Charge Time</button>
-        <br>
-    
-        <label for="chargeTime">Estimated Time to Full Charge:</label>
-        <input type="text" id="chargeTime" readonly>
-    </div>
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
 
-        <!-- Search and Book Slot Box -->
-        <div class="form-box">
-            <h2>Search and Book a Slot</h2>
-            <form id="searchForm" onsubmit="return false;">
-                <label for="locationSelect">Select Location:</label>
-                <select id="locationSelect" required>
-                    <option value="">Loading locations...</option>
-                </select>
-                <button type="button" class="btn2" id="fetchStationsBtn">Fetch Stations</button>
-            </form>
+            // Get user's current location
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const userLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
 
-            <h3>Available Stations</h3>
-            <select id="stationSelect" required style="display:none;">
-                <option value="">Select a station...</option>
-            </select>
+                        console.log('User location:', userLocation);
 
-            <label for="location">Location:</label>
-            <input type="text" id="location" readonly>
+                        // Add user marker
+                        userMarker = L.circleMarker([userLocation.lat, userLocation.lng], {
+                            radius: 10,
+                            fillColor: '#4285F4',
+                            color: '#FFFFFF',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 1
+                        }).addTo(map);
+                        
+                        // Center map on user's location
+                        map.setView([userLocation.lat, userLocation.lng], 12);
 
-            <label for="slotsAvailable">Slots Available:</label>
-            <input type="text" id="slotsAvailable" readonly>
+                        // Add radius circle
+                        updateRadiusCircle(userLocation);
 
-            <label for="stationStatus">Station Status:</label>
-            <input type="text" id="stationStatus" readonly>
+                        // Update nearby stations
+                        updateNearbyStations(userLocation);
 
-            <button id="bookSlotBtn" class="btn2" style="display:none;">Book Slot</button>
-        </div>
-    </div>
-
-    <!-- Confirmation Modal -->
-    <div id="confirmation-modal">
-        <div class="modal-content">
-            <span class="close-button" id="close-modal">&times;</span>
-            <h2>Booking Confirmation</h2>
-            <p id="confirmation-details"></p>
-            <button id="confirm-booking" class="btn2">Confirm Booking</button>
-        </div>
-    </div>
-
-                <!-- Booking Modal -->
-<div id="booking-modal" style=" margin-top: 100px; margin-bottom: 100px; width: 620px;">
-    <div class="modal-content">
-        <span class="close-button" id="close-booking-modal">&times;</span>
-        <h2>My Bookings</h2>
-        <p id="booking-details">No bookings yet.</p>
-    </div>
-</div>
-
-<script>
-    document.getElementById("findStations").addEventListener("click", function() {
-        window.open("https://www.google.com/maps/search/?api=1&query=EV+charging+stations+near+me");
-    });
-
-    function logout() {
-            alert("Logged out successfully!");
-            window.location.href = "login.html"; // Redirect to login page
+                        // Start watching user's location
+                        watchId = navigator.geolocation.watchPosition(
+                            (position) => {
+                                const newLocation = {
+                                    lat: position.coords.latitude,
+                                    lng: position.coords.longitude
+                                };
+                                console.log('User location updated:', newLocation);
+                                userMarker.setLatLng([newLocation.lat, newLocation.lng]);
+                                updateRadiusCircle(newLocation);
+                                updateNearbyStations(newLocation);
+                            },
+                            (error) => {
+                                console.error('Error getting location:', error);
+                                // Don't show alert, just log the error
+                                console.log('Please enter your location manually or enable location services');
+                            },
+                            {
+                                enableHighAccuracy: true,
+                                timeout: 5000,
+                                maximumAge: 0
+                            }
+                        );
+                    },
+                    (error) => {
+                        console.error('Error getting location:', error);
+                        // Don't show alert, just log the error
+                        console.log('Please enter your location manually or enable location services');
+                    }
+                );
+            } else {
+                console.log('Geolocation is not supported by your browser. Please enter your location manually.');
+            }
         }
-    async function fetchLocations() {
-        try {
-            const response = await fetch('http://localhost:3000/locations'); // Fetch locations from the server
-            const locations = await response.json();
 
-            const locationSelect = document.getElementById('locationSelect'); // Reference to your location dropdown
-            locationSelect.innerHTML = '<option value="">Select a location...</option>'; // Clear existing options
+        function updateRadiusCircle(location) {
+            if (radiusCircle) {
+                map.removeLayer(radiusCircle);
+            }
+            radiusCircle = L.circle([location.lat, location.lng], {
+                radius: currentRadius * 1000, // Convert km to meters
+                color: '#4285F4',
+                fillColor: '#4285F4',
+                fillOpacity: 0.1,
+                weight: 2
+            }).addTo(map);
+        }
 
-            // Add locations to the dropdown
-            locations.forEach(location => {
-                const option = document.createElement('option');
-                option.value = location;
-                option.textContent = location; // Use location name as the text
-                locationSelect.appendChild(option);
+        // Update radius value display
+        document.getElementById('radiusSlider').addEventListener('input', function(e) {
+            currentRadius = parseInt(e.target.value);
+            document.getElementById('radiusValue').textContent = `${currentRadius} km`;
+            if (userMarker) {
+                const userLocation = userMarker.getLatLng();
+                updateRadiusCircle({ lat: userLocation.lat, lng: userLocation.lng });
+            }
+        });
+
+        function createStationMarker(station) {
+            const markerDiv = document.createElement('div');
+            markerDiv.className = `station-marker ${station.availablePorts > 0 ? 'available' : 'busy'}`;
+            
+            const portCount = document.createElement('div');
+            portCount.className = 'port-count';
+            portCount.textContent = station.availablePorts;
+            markerDiv.appendChild(portCount);
+
+            const icon = L.divIcon({
+                html: markerDiv.outerHTML,
+                className: 'custom-div-icon',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
             });
 
-        } catch (error) {
-            console.error('Error fetching locations:', error);
-            alert('Failed to load locations. Please try again later.');
+            return icon;
         }
-    }
 
-    async function fetchStations(location) {
-        try {
-            const response = await fetch(`http://localhost:3000/stations/location/${location}`);
-            const stations = await response.json();
+        function createStationPopup(station) {
+            const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+            return `
+                <div class="station-popup">
+                    <h3>${station.name}</h3>
+                    <div class="info-row">
+                        <span class="info-label">Location:</span>
+                        <span class="info-value">${station.location}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Distance:</span>
+                        <span class="info-value">${(station.distance / 1000).toFixed(1)} km</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Available Ports:</span>
+                        <span class="info-value">${station.availablePorts}/${station.totalPorts}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Power Output:</span>
+                        <span class="info-value">${station.powerOutput}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Price:</span>
+                        <span class="info-value">₹${station.pricePerKWh}/kWh</span>
+                    </div>
+                    <div class="charging-info">
+                        <h4>Charging Speeds</h4>
+                        <div>
+                            ${station.chargingSpeeds.map(speed => `
+                                <span class="charging-speed">${speed}</span>
+                                <span class="charging-time">${station.estimatedChargingTime[speed]}</span>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="nearby-amenities">
+                        <h4>Nearby Amenities</h4>
+                        <div class="amenity-category">
+                            <h4>Restaurants</h4>
+                            <div class="amenity-list">
+                                ${station.nearbyAmenities.restaurants.map(restaurant => `
+                                    <span class="amenity-item">${restaurant}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div class="amenity-category">
+                            <h4>Shopping</h4>
+                            <div class="amenity-list">
+                                ${station.nearbyAmenities.shopping.map(shop => `
+                                    <span class="amenity-item">${shop}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div class="amenity-category">
+                            <h4>Entertainment</h4>
+                            <div class="amenity-list">
+                                ${station.nearbyAmenities.entertainment.map(ent => `
+                                    <span class="amenity-item">${ent}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn btn-primary" onclick="showBookingCalendar('${station.id}')">Book Now</button>
+                        <button class="btn btn-outline" onclick="toggleFavorite('${station.id}')">
+                            ${favorites.includes(station.id) ? '★' : '☆'} Favorite
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
 
-            const stationSelect = document.getElementById('stationSelect');
-            stationSelect.innerHTML = '<option value="">Select a station...</option>'; // Clear existing options
-            stationSelect.style.display = 'block'; // Show the station select dropdown
+        // Add search functionality
+        document.querySelector('.search-container button').addEventListener('click', async () => {
+            const locationInput = document.querySelector('.search-input');
+            const location = locationInput.value.trim();
+            
+            if (!location) {
+                alert('Please enter a location');
+                return;
+            }
 
-            // Add stations to the dropdown
+            try {
+                // First, try to get coordinates for the entered location
+                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(location)}`);
+                const data = await response.json();
+                
+                if (data && data.length > 0) {
+                    const { lat, lon } = data[0];
+                    const userLocation = { lat: parseFloat(lat), lng: parseFloat(lon) };
+                    
+                    // Update map view
+                    map.setView([userLocation.lat, userLocation.lng], 12);
+                    
+                    // Update user marker
+                    if (userMarker) {
+                        userMarker.setLatLng([userLocation.lat, userLocation.lng]);
+                    } else {
+                        userMarker = L.circleMarker([userLocation.lat, userLocation.lng], {
+                            radius: 10,
+                            fillColor: '#4285F4',
+                            color: '#FFFFFF',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 1
+                        }).addTo(map);
+                    }
+                    
+                    // Update radius circle
+                    updateRadiusCircle(userLocation);
+                    
+                    // Update nearby stations
+                    updateNearbyStations(userLocation);
+                } else {
+                    alert('Location not found. Please try a different location.');
+                }
+            } catch (error) {
+                console.error('Error searching location:', error);
+                alert('Error searching location. Please try again.');
+            }
+        });
+
+        async function updateNearbyStations(userLocation) {
+            try {
+                const radius = document.getElementById('radiusSlider').value || 5; // Default 5km radius
+                const url = new URL('http://localhost:3000/stations');
+                url.searchParams.append('latitude', userLocation.lat);
+                url.searchParams.append('longitude', userLocation.lng);
+                url.searchParams.append('radius', radius);
+
+                console.log('Fetching stations with params:', {
+                    latitude: userLocation.lat,
+                    longitude: userLocation.lng,
+                    radius: radius
+                });
+
+                const response = await fetch(url);
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.details || 'Failed to fetch stations');
+                }
+                
+                const stations = await response.json();
+                console.log('Received stations:', stations);
+                
+                const stationsList = document.getElementById('stationsList');
+                stationsList.innerHTML = '';
+
+                if (!stations || stations.length === 0) {
+                    stationsList.innerHTML = `
+                        <div class="no-stations">
+                            <p>No stations found within ${radius}km of your location.</p>
+                            <p>Try increasing the search radius or selecting a different location.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // Display stations
+                const availableStations = stations.filter(station => station.availablePorts > 0);
+                availableStations.forEach(station => {
+                    const stationCard = createStationCard(station, userLocation);
+                    stationsList.appendChild(stationCard);
+                });
+
+                // Update map markers
+                updateMapMarkers(availableStations, userLocation);
+            } catch (error) {
+                console.error('Error updating nearby stations:', error);
+                document.getElementById('stationsList').innerHTML = `
+                    <div class="error-message">
+                        <p>Error loading stations. Please try again.</p>
+                        <p>Error details: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function updateMapMarkers(stations, userLocation) {
+            // Clear existing markers
             stations.forEach(station => {
-                const option = document.createElement('option');
-                option.value = station._id; // Use station ID as the value
-                option.dataset.slotsAvailable = station.slotsAvailable; // Store slots available
-                option.dataset.status = station.status; // Store station status
-                option.textContent = station.name; // Use station name as text
-                stationSelect.appendChild(option);
+                if (station.marker) {
+                    map.removeLayer(station.marker);
+                }
             });
-        } catch (error) {
-            console.error('Error fetching stations:', error);
-            alert('Failed to load stations. Please try again later.');
+
+            // Add new markers
+            stations.forEach(station => {
+                const marker = L.marker([station.latitude, station.longitude], {
+                    icon: createStationMarker(station)
+                }).addTo(map);
+                
+                const popup = createStationPopup(station);
+                marker.bindPopup(popup);
+                station.marker = marker;
+            });
         }
-    }
 
-    // Call fetchLocations on page load
-    fetchLocations();
-
-    // Event listener for fetching stations when the button is clicked
-    document.getElementById('fetchStationsBtn').addEventListener('click', function() {
-        const selectedLocation = document.getElementById('locationSelect').value;
-        if (selectedLocation) {
-            fetchStations(selectedLocation); // Fetch stations for selected location
+        function createStationCard(station, userLocation) {
+            const card = document.createElement('div');
+            card.className = 'station-card';
+            
+            // Calculate distance in kilometers
+            const distance = calculateDistance(
+                userLocation.lat,
+                userLocation.lng,
+                station.latitude,
+                station.longitude
+            );
+            
+            const availability = (station.availablePorts / station.totalPorts * 100).toFixed(0);
+            
+            card.innerHTML = `
+                <div class="station-header">
+                    <h3>${station.name}</h3>
+                    <span class="distance">${distance.toFixed(1)} km away</span>
+                </div>
+                <div class="station-details">
+                    <p><i class="fas fa-map-marker-alt"></i> ${station.location}</p>
+                    <p><i class="fas fa-bolt"></i> Power: ${station.powerOutput}</p>
+                    <p><i class="fas fa-rupee-sign"></i> Price: ₹${station.pricePerKWh}/kWh</p>
+                    <div class="availability-bar">
+                        <div class="availability-fill" style="width: ${availability}%"></div>
+                        <span>${station.availablePorts}/${station.totalPorts} ports available</span>
+                    </div>
+                    <div class="station-amenities">
+                        ${(station.amenities || []).map(amenity => `<span class="amenity-tag">${amenity}</span>`).join('')}
+                    </div>
+                    <div class="station-rating">
+                        <span class="stars">${'★'.repeat(Math.floor(station.rating || 0))}${'☆'.repeat(5-Math.floor(station.rating || 0))}</span>
+                        <span class="rating-value">${station.rating || 0}</span>
+                        <span class="reviews">(${station.reviews || 0} reviews)</span>
+                    </div>
+                </div>
+                <button class="book-button" onclick="bookStation('${station._id}')">Book Now</button>
+            `;
+            
+            return card;
         }
-    });
 
-    // Event listener for when a station is selected
-    document.getElementById('stationSelect').addEventListener('change', function() {
-        const selectedOption = this.options[this.selectedIndex];
-        if (selectedOption.value) {
-            document.getElementById('location').value = document.getElementById('locationSelect').value; // Show location
-            document.getElementById('slotsAvailable').value = selectedOption.dataset.slotsAvailable; // Show slots available
-            document.getElementById('stationStatus').value = selectedOption.dataset.status; // Show station status
-            document.getElementById('bookSlotBtn').style.display = 'inline-block'; // Show book slot button
-        } else {
-            document.getElementById('location').value = '';
-            document.getElementById('slotsAvailable').value = '';
-            document.getElementById('stationStatus').value = '';
-            document.getElementById('bookSlotBtn').style.display = 'none'; // Hide book slot button
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Radius of the earth in km
+            const dLat = deg2rad(lat2 - lat1);
+            const dLon = deg2rad(lon2 - lon1);
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c; // Distance in km
         }
-    });
 
-    // Event listener for booking slot
-    document.getElementById('bookSlotBtn').addEventListener('click', function() {
-        // Fetch station details for confirmation
-        const selectedStation = document.getElementById('stationSelect').options[document.getElementById('stationSelect').selectedIndex];
-        const location = document.getElementById('location').value;
-        const slotsAvailable = document.getElementById('slotsAvailable').value;
-        const stationStatus = document.getElementById('stationStatus').value;
-        const stationName = selectedStation.textContent;
-
-        const confirmationDetails = `
-            Station: ${stationName}<br>
-            Location: ${location}<br>
-            Slots Available: ${slotsAvailable}<br>
-            Status: ${stationStatus}
-        `;
-        document.getElementById('confirmation-details').innerHTML = confirmationDetails;
-
-        // Show the confirmation modal
-        document.getElementById('confirmation-modal').style.display = 'block';
-    });
-
-    // Event listener for closing the modal
-    document.getElementById('close-modal').addEventListener('click', function() {
-        document.getElementById('confirmation-modal').style.display = 'none';
-    });
-
-    // Event listener for confirming the booking
-    document.getElementById('confirm-booking').addEventListener('click', function() {
-        alert('Your booking has been confirmed!');
-        document.getElementById('confirmation-modal').style.display = 'none';
-        // Here, you can add code to handle the booking in your backend
-    });
-
-    // Close the modal when clicking anywhere outside of it
-    window.onclick = function(event) {
-        const modal = document.getElementById('confirmation-modal');
-        if (event.target === modal) {
-            modal.style.display = 'none';
+        function deg2rad(deg) {
+            return deg * (Math.PI/180);
         }
-    };
 
-    document.getElementById("findStations").addEventListener("click", function() {
-        window.open("https://www.google.com/maps/search/?api=1&query=EV+charging+stations+near+me");
-    });
+        // Clean up watch position when leaving the page
+        window.addEventListener('beforeunload', () => {
+            if (watchId) {
+                navigator.geolocation.clearWatch(watchId);
+            }
+        });
 
-    // Constants for battery capacity and charging rate
-    const chargingRate = 22; // Charging rate in kW
+        // Add error handling
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            document.getElementById('map').appendChild(errorDiv);
+            setTimeout(() => errorDiv.remove(), 5000);
+        }
 
-    function calculateChargeTime() {
-        const batteryCapacity = parseFloat(document.getElementById('batteryCapacity').value);
-        const batteryPercentage = parseFloat(document.getElementById('batteryPercentage').value);
+        function clearAllMarkers() {
+            // Remove all station markers
+            stations.forEach(station => {
+                if (station.marker) {
+                    map.removeLayer(station.marker);
+                    station.marker = null;
+                }
+            });
+            
+            // Remove user marker if exists
+            if (userMarker) {
+                map.removeLayer(userMarker);
+                userMarker = null;
+            }
+            
+            // Remove radius circle if exists
+            if (radiusCircle) {
+                map.removeLayer(radiusCircle);
+                radiusCircle = null;
+            }
+            
+            // Clear station list
+            document.getElementById('stationsList').innerHTML = '';
+        }
+
+        async function fetchStations() {
+            try {
+                let url = '/stations';
+                const params = new URLSearchParams();
+                
+                // Add location-based parameters if user location is available
+                if (userMarker) {
+                    const userLocation = userMarker.getLatLng();
+                    params.append('latitude', userLocation.lat);
+                    params.append('longitude', userLocation.lng);
+                    params.append('radius', currentRadius);
+                }
+                
+                // Add location name if provided
+                const locationInput = document.querySelector('.search-input');
+                if (locationInput && locationInput.value) {
+                    params.append('location', locationInput.value);
+                }
+                
+                // Append parameters to URL if any exist
+                if (params.toString()) {
+                    url += '?' + params.toString();
+                }
+                
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch stations');
+                }
+                
+                stations = await response.json();
+                
+                // If user location is available, update the display
+                if (userMarker) {
+                    updateNearbyStations(userMarker.getLatLng());
+                } else {
+                    // If no user location, just show all stations
+                    updateStationCards(stations);
+                }
+            } catch (error) {
+                console.error('Error fetching stations:', error);
+                showError('Failed to load stations. Please try again.');
+            }
+        }
+
+        // Book station function
+        async function bookStation(stationId, date, startTime, endTime) {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = 'Login.html';
+                return;
+            }
         
-        // Check if the input is valid
-        if (isNaN(batteryPercentage) || batteryPercentage < 0 || batteryPercentage > 100) {
-            alert("Please enter a valid battery percentage between 0 and 100.");
-            return;
+            try {
+                const response = await fetch('http://localhost:3000/bookings', {
+                    method: 'POST',
+                    headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        stationId,
+                        date,
+                        startTime,
+                        endTime
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Booking failed');
+                }
+
+                const booking = await response.json();
+                
+                // Redirect to confirmation page with booking ID
+                window.location.href = `BookingConfirmation.html?id=${booking.id}`;
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Failed to book station. Please try again.');
+            }
         }
-        
-        // Calculate the remaining percentage to charge
-        const remainingPercentage = (100 - batteryPercentage) / 100; // as a decimal
-        const timeToChargeInHours = (batteryCapacity * remainingPercentage) / chargingRate; // time in hours
 
-        // Convert hours to hours and minutes
-        const hours = Math.floor(timeToChargeInHours);
-        const minutes = Math.round((timeToChargeInHours - hours) * 60); // Convert fractional hours to minutes
+        function selectDate(date) {
+            selectedDate = date;
+            const stationId = document.getElementById('bookingCalendar').dataset.stationId;
+            const timeSlots = document.getElementById('timeSlots');
+            const slots = [];
+            
+            for (let hour = 8; hour < 20; hour++) {
+                const startTime = `${hour.toString().padStart(2, '0')}:00`;
+                const endTime = `${(hour + 1).toString().padStart(2, '0')}:00`;
+                slots.push(`
+                    <div class="time-slot" onclick="selectTimeSlot('${startTime} - ${endTime}')">
+                        ${startTime} - ${endTime}
+                    </div>
+                `);
+            }
+            
+            timeSlots.innerHTML = slots.join('');
+            document.getElementById('confirmBookingBtn').disabled = true;
+        }
 
-        // Update the charge time display
-        document.getElementById('chargeTime').value = `${hours} hours and ${minutes} minutes`;
-    }
+        function selectTimeSlot(timeSlot) {
+            selectedTimeSlot = timeSlot;
+            // Remove selected class from all time slots
+            document.querySelectorAll('.time-slot').forEach(slot => {
+                slot.classList.remove('selected');
+            });
+            // Add selected class to clicked time slot
+            event.target.classList.add('selected');
+            document.getElementById('confirmBookingBtn').disabled = false;
+        }
 
-    document.getElementById('calculateChargeTimeBtn').addEventListener('click', calculateChargeTime);
+        async function confirmBooking() {
+            if (!selectedDate || !selectedTimeSlot) {
+                alert('Please select both date and time slot');
+                return;
+            }
 
-    let userBooking = null; // Global variable to store user's booking details
+            const stationId = document.getElementById('bookingCalendar').dataset.stationId;
+            const [startTime, endTime] = selectedTimeSlot.split(' - ');
 
-// Event listener to book a slot
-document.getElementById('confirm-booking').addEventListener('click', function() {
-    const selectedStation = document.getElementById('stationSelect').options[document.getElementById('stationSelect').selectedIndex];
-    const location = document.getElementById('location').value;
-    const slotsAvailable = document.getElementById('slotsAvailable').value;
-    const stationName = selectedStation.textContent;
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = 'Login.html';
+                    return;
+                }
 
-    // Save booking details
-    userBooking = {
-        stationName: stationName,
-        location: location,
-        slotsAvailable: slotsAvailable,
-        status: document.getElementById('stationStatus').value,
-    };
+                const response = await fetch('http://localhost:3000/bookings', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        stationId,
+                        date: selectedDate,
+                        startTime,
+                        endTime
+                    })
+                });
 
+                if (!response.ok) {
+                    throw new Error('Booking failed');
+                }
 
-    document.getElementById('confirmation-modal').style.display = 'none';
-});
+                const booking = await response.json();
+                closeCalendar();
+                window.location.href = `BookingConfirmation.html?id=${booking.id}`;
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to book station. Please try again.');
+            }
+        }
 
-// Function to view booking
-function viewBooking() {
-    const modal = document.getElementById('booking-modal');
-    const bookingDetails = document.getElementById('booking-details');
+        function closeCalendar() {
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('bookingCalendar').style.display = 'none';
+            selectedTimeSlot = null;
+            selectedDate = null;
+        }
 
-    if (userBooking) {
-        // Display booking details
-        bookingDetails.innerHTML = `
-            <strong>Station:</strong> ${userBooking.stationName}<br>
-            <strong>Location:</strong> ${userBooking.location}<br>
-            <strong>Slots Available:</strong> ${userBooking.slotsAvailable}<br>
-            <strong>Status:</strong> ${userBooking.status}
+        function showBookingCalendar(stationId) {
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('bookingCalendar').style.display = 'block';
+            
+            // Store stationId for booking
+            document.getElementById('bookingCalendar').dataset.stationId = stationId;
+            
+            // Generate calendar days
+            const calendarGrid = document.getElementById('calendarGrid');
+            const today = new Date();
+            const days = [];
+            
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(today);
+                date.setDate(today.getDate() + i);
+                days.push(date);
+            }
+            
+            calendarGrid.innerHTML = days.map(date => `
+                <div class="calendar-day ${isDateAvailable(date) ? 'available' : 'unavailable'}"
+                     onclick="selectDate('${date.toISOString()}')">
+                    ${date.toLocaleDateString('en-US', { weekday: 'short' })}<br>
+                    ${date.getDate()}
+                </div>
+            `).join('');
+        }
+
+        function isDateAvailable(date) {
+            // Implement availability check logic
+            return true;
+        }
+
+        // Add search filters functionality
+        document.querySelector('.search-container button').addEventListener('click', () => {
+            const powerFilter = document.getElementById('powerFilter').value;
+            const priceFilter = document.getElementById('priceFilter').value;
+            const availabilityFilter = document.getElementById('availabilityFilter').value;
+            
+            // Filter stations based on selected criteria
+            const filteredStations = stations.filter(station => {
+                if (powerFilter && station.powerOutput < powerFilter) return false;
+                if (priceFilter && station.pricePerKWh > priceFilter) return false;
+                if (availabilityFilter === 'available' && station.availablePorts === 0) return false;
+                if (availabilityFilter === 'busy' && station.availablePorts > 0) return false;
+                return true;
+            });
+            
+            updateStationCards(filteredStations);
+        });
+
+        // Add a button to clear markers
+        document.querySelector('.search-container').insertAdjacentHTML('beforeend', `
+            <button class="btn btn-outline" onclick="clearAllMarkers()" style="margin-top: 10px;">
+                Clear Map
+            </button>
+        `);
+
+        // Initialize the application
+        initMap();
+
+        // Add this function to get user's location
+        function getUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const userLocation = {
+                            latitude: position.coords.latitude,
+                            longitude: position.coords.longitude
+                        };
+                        // Store user location
+                        localStorage.setItem('userLocation', JSON.stringify(userLocation));
+                        // Update nearby stations
+                        updateNearbyStations(userLocation);
+                    },
+                    (error) => {
+                        console.error('Error getting location:', error);
+                        alert('Unable to get your location. Please enable location services or enter your location manually.');
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 5000,
+                        maximumAge: 0
+                    }
+                );
+            } else {
+                alert('Geolocation is not supported by your browser. Please enter your location manually.');
+            }
+        }
+
+        // Add this function to create station cards
+        function createStationCard(station, userLocation) {
+            const card = document.createElement('div');
+            card.className = 'station-card';
+            
+            // Calculate distance in kilometers
+            const distance = calculateDistance(
+                userLocation.lat,
+                userLocation.lng,
+                station.latitude,
+                station.longitude
+            );
+            
+            const availability = (station.availablePorts / station.totalPorts * 100).toFixed(0);
+            
+            card.innerHTML = `
+                <div class="station-header">
+                    <h3>${station.name}</h3>
+                    <span class="distance">${distance.toFixed(1)} km away</span>
+                </div>
+                <div class="station-details">
+                    <p><i class="fas fa-map-marker-alt"></i> ${station.location}</p>
+                    <p><i class="fas fa-bolt"></i> Power: ${station.powerOutput}</p>
+                    <p><i class="fas fa-rupee-sign"></i> Price: ₹${station.pricePerKWh}/kWh</p>
+                    <div class="availability-bar">
+                        <div class="availability-fill" style="width: ${availability}%"></div>
+                        <span>${station.availablePorts}/${station.totalPorts} ports available</span>
+                    </div>
+                    <div class="station-amenities">
+                        ${(station.amenities || []).map(amenity => `<span class="amenity-tag">${amenity}</span>`).join('')}
+                    </div>
+                    <div class="station-rating">
+                        <span class="stars">${'★'.repeat(Math.floor(station.rating || 0))}${'☆'.repeat(5-Math.floor(station.rating || 0))}</span>
+                        <span class="rating-value">${station.rating || 0}</span>
+                        <span class="reviews">(${station.reviews || 0} reviews)</span>
+                    </div>
+                </div>
+                <button class="book-button" onclick="bookStation('${station._id}')">Book Now</button>
+            `;
+            
+            return card;
+        }
+
+        // Add this function to calculate distance between two points
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Radius of the earth in km
+            const dLat = deg2rad(lat2 - lat1);
+            const dLon = deg2rad(lon2 - lon1);
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            const distance = R * c; // Distance in km
+            return distance;
+        }
+
+        function deg2rad(deg) {
+            return deg * (Math.PI/180);
+        }
+
+        // Add this to your existing CSS
+        const style = document.createElement('style');
+        style.textContent = `
+            .station-card {
+                background: white;
+                border-radius: 8px;
+                padding: 20px;
+                margin: 10px 0;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+
+            .station-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 15px;
+            }
+
+            .distance {
+                color: #666;
+                font-size: 0.9em;
+            }
+
+            .station-details p {
+                margin: 8px 0;
+                color: #444;
+            }
+
+            .availability-bar {
+                background: #eee;
+                height: 20px;
+                border-radius: 10px;
+                margin: 10px 0;
+                position: relative;
+                overflow: hidden;
+            }
+
+            .availability-fill {
+                background: #4CAF50;
+                height: 100%;
+                transition: width 0.3s ease;
+            }
+
+            .availability-bar span {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+                color: #333;
+                font-size: 0.8em;
+            }
+
+            .station-amenities {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px;
+                margin: 10px 0;
+            }
+
+            .amenity-tag {
+                background: #e3f2fd;
+                padding: 4px 8px;
+                border-radius: 4px;
+                font-size: 0.8em;
+                color: #1976d2;
+            }
+
+            .station-rating {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                margin: 10px 0;
+            }
+
+            .stars {
+                color: #ffc107;
+            }
+
+            .rating-value {
+                font-weight: bold;
+            }
+
+            .reviews {
+                color: #666;
+                font-size: 0.9em;
+            }
+
+            .book-button {
+                background: #2196F3;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 4px;
+                cursor: pointer;
+                width: 100%;
+                margin-top: 10px;
+                transition: background 0.3s ease;
+            }
+
+            .book-button:hover {
+                background: #1976D2;
+            }
+
+            .no-stations {
+                text-align: center;
+                padding: 20px;
+                color: #666;
+            }
+
+            .error-message {
+                text-align: center;
+                padding: 20px;
+                color: #f44336;
+            }
         `;
-    } else {
-        // No bookings made yet
-        bookingDetails.innerText = 'No bookings yet.';
-    }
+        document.head.appendChild(style);
 
-    // Show modal
-    modal.style.display = 'flex';
-}
-
-// Close the booking modal
-document.getElementById('close-booking-modal').addEventListener('click', function() {
-    document.getElementById('booking-modal').style.display = 'none';
-});
-
-// Close modal when clicking outside
-window.onclick = function(event) {
-    const modal = document.getElementById('booking-modal');
-    if (event.target === modal) {
-        modal.style.display = 'none';
-    }
-};
-
-
-
-</script>
-
+        // Call getUserLocation when the page loads
+        window.addEventListener('load', () => {
+            getUserLocation();
+        });
+    </script>
 </body>
 </html>

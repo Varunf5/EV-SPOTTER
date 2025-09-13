@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EV Charging - Register</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            display: flex;
+            width: 1000px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .left-section {
+            flex: 1;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+        }
+
+        .left-section h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+
+        .left-section p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .right-section {
+            flex: 1;
+            padding: 40px;
+        }
+
+        .form-container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .form-container h2 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background: #45a049;
+        }
+
+        .switch-form {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .switch-form a {
+            color: #4CAF50;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .switch-form a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .success-message {
+            color: #2ecc71;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .logo {
+            width: 120px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                width: 90%;
+                margin: 20px;
+            }
+
+            .left-section {
+                padding: 30px;
+            }
+
+            .right-section {
+                padding: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="left-section">
+            <h1>Join EV Charging</h1>
+            <p>Create your account to start booking charging stations. Get access to exclusive features and manage your charging sessions easily.</p>
+            <img src="ev2.avif" alt="EV Charging Logo" class="logo">
+        </div>
+        <div class="right-section">
+            <div class="form-container">
+                <h2>Create Your Account</h2>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" placeholder="Enter your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
+                        <input type="tel" id="phone" placeholder="Enter 10-digit phone number" pattern="[0-9]{10}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" placeholder="Create a password (min. 6 characters)" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm Password</label>
+                        <input type="password" id="confirmPassword" placeholder="Confirm your password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="location">Location (Optional)</label>
+                        <input type="text" id="location" placeholder="Enter your location">
+                    </div>
+                    <div class="form-group">
+                        <label for="vehicleType">Vehicle Type (Optional)</label>
+                        <select id="vehicleType">
+                            <option value="Not Specified">Select your vehicle type</option>
+                            <option value="Tesla Model 3">Tesla Model 3</option>
+                            <option value="Tesla Model S">Tesla Model S</option>
+                            <option value="Tesla Model X">Tesla Model X</option>
+                            <option value="Tesla Model Y">Tesla Model Y</option>
+                            <option value="Nissan Leaf">Nissan Leaf</option>
+                            <option value="Chevrolet Bolt">Chevrolet Bolt</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">Register</button>
+                    <div id="message" class="error-message"></div>
+                </form>
+                <div class="switch-form">
+                    Already have an account? <a href="Login.html">Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById("registerForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const location = document.getElementById('location').value;
+            const vehicleType = document.getElementById('vehicleType').value;
+            const messageElement = document.getElementById('message');
+
+            // Validate passwords match
+            if (password !== confirmPassword) {
+                messageElement.textContent = 'Passwords do not match';
+                return;
+            }
+
+            // Validate password strength
+            if (password.length < 6) {
+                messageElement.textContent = 'Password must be at least 6 characters long';
+                return;
+            }
+
+            // Validate phone number
+            if (!/^[0-9]{10}$/.test(phone)) {
+                messageElement.textContent = 'Please enter a valid 10-digit phone number';
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:3000/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        name, 
+                        email, 
+                        password,
+                        phone,
+                        location: location || '',
+                        vehicleType: vehicleType || 'Not Specified'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    messageElement.className = 'success-message';
+                    messageElement.textContent = 'Registration successful! Redirecting to login...';
+                    // Store the token if provided
+                    if (data.token) {
+                        localStorage.setItem('token', data.token);
+                    }
+                    setTimeout(() => {
+                        window.location.href = "Login.html";
+                    }, 2000);
+                } else {
+                    messageElement.textContent = data.error || data.message || 'Registration failed. Please try again.';
+                }
+            } catch (error) {
+                messageElement.textContent = 'An error occurred. Please try again.';
+                console.error('Registration error:', error);
+            }
+        });
+    </script>
+</body>
+</html> 

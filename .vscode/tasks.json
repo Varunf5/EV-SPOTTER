@@ -1,0 +1,12 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "shell",
+			"label": "Run Backend Server",
+			"command": "node Backend/Server.js",
+			"group": "build",
+			"isBackground": false
+		}
+	]
+}

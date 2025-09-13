@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Panel - Manage Stations</title>
+    <title>Admin Dashboard - EV Charging Stations</title>
+    <link rel="stylesheet" href="styles.css">
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -48,24 +49,28 @@
         }
         .navbar {
             display: flex;
-            position: fixed;
-            top: 0;
-            width: 100vmax;
+            width: 100%;
             justify-content: space-around;
             align-items: center;
             background-color: #333;
-            padding: 10px;
+            padding: 15px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
         }
 
         .navbar a {
             color: white;
             text-decoration: none;
             padding: 10px 20px;
+            border-radius: 5px;
+            transition: background-color 0.3s ease;
         }
 
         .navbar a:hover {
             background-color: #575757;
-            border-radius: 5px;
         }
         .modal {
             display: none;
@@ -81,10 +86,12 @@
     </style>
 </head>
 <body>
+    <!-- Navbar -->
     <div class="navbar">
-        <a href="#main">Add Station</a>
-        <a href="#stationSection">Update/Delete Stations</a>
-        <a href="#" onclick="logout()">Logout</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#manageStations">Manage Stations</a>
+        <a href="#viewBookings">View Bookings</a>
+        <a href="Login.html" onclick="logout()">Logout</a>
     </div>
     <div id="main"></div>
     <br>
@@ -281,8 +288,10 @@
             }
         }
         function logout() {
-            alert("Logged out successfully!");
-            window.location.href = "login.html"; // Redirect to login page
+            // Clear any session data
+            localStorage.clear();
+            // Redirect to login page
+            window.location.href = 'Login.html';
         }
         loadStations();
     </script>

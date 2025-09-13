@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile - EV Charge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --primary-color: #2196F3;
+            --secondary-color: #1976D2;
+            --accent-color: #FFC107;
+            --text-color: #333;
+            --light-text: #666;
+            --background-color: #f5f5f5;
+            --card-background: #ffffff;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --success-color: #4CAF50;
+            --warning-color: #FFC107;
+            --error-color: #F44336;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .navbar {
+            background-color: var(--card-background);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-color);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary-color);
+        }
+
+        .profile-container {
+            max-width: 1200px;
+            margin: 100px auto 50px;
+            padding: 2rem;
+        }
+
+        .profile-header {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .profile-card {
+            background: var(--card-background);
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            flex: 1;
+        }
+
+        .map-container {
+            flex: 1;
+            height: 400px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .leaflet-control-container .leaflet-control {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: var(--shadow);
+        }
+
+        .leaflet-popup-content {
+            padding: 10px;
+        }
+
+        .leaflet-popup-content h3 {
+            margin-bottom: 5px;
+            color: var(--primary-color);
+        }
+
+        .leaflet-popup-content p {
+            margin: 5px 0;
+            font-size: 0.9rem;
+        }
+
+        .station-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+
+        .status-available {
+            background-color: #E8F5E9;
+            color: var(--success-color);
+        }
+
+        .status-busy {
+            background-color: #FFEBEE;
+            color: var(--error-color);
+        }
+
+        .profile-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .info-item {
+            margin-bottom: 1rem;
+        }
+
+        .info-label {
+            color: var(--light-text);
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .info-value {
+            color: var(--text-color);
+            font-weight: 500;
+        }
+
+        .car-details {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eee;
+        }
+
+        .booking-history {
+            margin-top: 2rem;
+        }
+
+        .booking-card {
+            background: var(--card-background);
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            margin-bottom: 1rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .booking-status {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .status-booked {
+            background: #E3F2FD;
+            color: var(--primary-color);
+        }
+
+        .status-completed {
+            background: #E8F5E9;
+            color: var(--success-color);
+        }
+
+        .status-cancelled {
+            background: #FFEBEE;
+            color: var(--error-color);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 25px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .btn-danger {
+            background-color: var(--error-color);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .no-bookings {
+            text-align: center;
+            padding: 2rem;
+            color: var(--light-text);
+        }
+
+        @media (max-width: 768px) {
+            .profile-header {
+                flex-direction: column;
+            }
+
+            .profile-container {
+                margin: 80px 1rem 2rem;
+                padding: 1rem;
+            }
+
+            .booking-card {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/User.html" class="logo">EV Charge</a>
+        <div class="nav-links">
+            <a href="/User.html">Home</a>
+            <a href="/User.html#find-stations">Find Stations</a>
+            <a href="/User.html#pricing">Pricing</a>
+        </div>
+    </nav>
+
+    <div class="profile-container">
+        <div class="profile-header">
+            <div class="profile-card">
+                <h2>Profile Information</h2>
+                <div class="profile-info">
+                    <div class="info-item">
+                        <div class="info-label">Name</div>
+                        <div class="info-value" id="userName">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Email</div>
+                        <div class="info-value" id="userEmail">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Phone</div>
+                        <div class="info-value" id="userPhone">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Location</div>
+                        <div class="info-value" id="userLocation">Loading...</div>
+                        <button class="btn btn-outline" onclick="showLocationUpdate()">Update Location</button>
+                    </div>
+                </div>
+                <div class="car-details">
+                    <h3>Car Details</h3>
+                    <div class="profile-info">
+                        <div class="info-item">
+                            <div class="info-label">Make</div>
+                            <div class="info-value" id="carMake">Loading...</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Model</div>
+                            <div class="info-value" id="carModel">Loading...</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Year</div>
+                            <div class="info-value" id="carYear">Loading...</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Battery Capacity</div>
+                            <div class="info-value" id="carBattery">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="map-container">
+                <div class="map-controls">
+                    <input type="text" id="locationSearch" class="search-box" placeholder="Search location...">
+                    <div class="map-buttons">
+                        <button class="btn btn-outline" onclick="findNearbyStations()">Find Nearby Stations</button>
+                        <button class="btn btn-outline" onclick="getCurrentLocation()">Use Current Location</button>
+                    </div>
+                </div>
+                <div id="map"></div>
+            </div>
+        </div>
+
+        <div class="booking-history">
+            <h2>Booking History</h2>
+            <div id="bookingsList">
+                <!-- Bookings will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let map;
+        let userMarker;
+        let nearbyStations = [];
+        let geocoder;
+
+        function initMap() {
+            // Initialize map with Vijayawada coordinates
+            map = L.map('map').setView([16.5062, 80.6480], 12);
+
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            // Add user marker
+            const userIcon = L.divIcon({
+                className: 'user-marker',
+                html: '<div style="background-color: #4285F4; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white;"></div>',
+                iconSize: [20, 20]
+            });
+
+            userMarker = L.marker([16.5062, 80.6480], { icon: userIcon }).addTo(map);
+
+            // Initialize geocoder
+            geocoder = L.Control.Geocoder.nominatim();
+
+            // Add search control
+            L.Control.geocoder({
+                defaultMarkGeocode: false,
+                position: 'topleft',
+                placeholder: 'Search location...',
+                errorMessage: 'Nothing found.',
+                showResultIcons: true,
+                collapsed: true
+            }).on('markgeocode', function(e) {
+                const { center, name } = e.geocode;
+                updateUserLocation(center);
+                map.setView(center, 15);
+            }).addTo(map);
+        }
+
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const pos = [position.coords.latitude, position.coords.longitude];
+                        updateUserLocation(pos);
+                        map.setView(pos, 15);
+                    },
+                    () => {
+                        alert('Error: The Geolocation service failed.');
+                    }
+                );
+            } else {
+                alert('Error: Your browser doesn\'t support geolocation.');
+            }
+        }
+
+        async function updateUserLocation(location) {
+            userMarker.setLatLng(location);
+            
+            try {
+                const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${location[0]}&lon=${location[1]}`);
+                const data = await response.json();
+                const address = data.display_name;
+                
+                document.getElementById('userLocation').textContent = address;
+                
+                // Update location in backend
+                const token = localStorage.getItem('token');
+                await fetch('http://localhost:3000/update-location', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ location: address })
+                });
+            } catch (error) {
+                console.error('Error updating location:', error);
+            }
+        }
+
+        async function findNearbyStations() {
+            try {
+                const response = await fetch('http://localhost:3000/stations');
+                const stations = await response.json();
+                
+                // Clear existing markers
+                nearbyStations.forEach(marker => marker.remove());
+                nearbyStations = [];
+
+                // Add markers for each station
+                stations.forEach(station => {
+                    const stationIcon = L.divIcon({
+                        className: 'station-marker',
+                        html: `<div style="background-color: ${station.availablePorts > 0 ? '#4CAF50' : '#F44336'}; 
+                               width: 16px; height: 16px; border-radius: 50%; border: 2px solid white;"></div>`,
+                        iconSize: [16, 16]
+                    });
+
+                    const marker = L.marker([station.latitude, station.longitude], { icon: stationIcon })
+                        .addTo(map);
+
+                    const content = `
+                        <div class="station-info-window">
+                            <h3>${station.name}</h3>
+                            <p>${station.location}</p>
+                            <p>Power Output: ${station.powerOutput}</p>
+                            <p>Price: ₹${station.pricePerKWh}/kWh</p>
+                            <p>Available Ports: ${station.availablePorts}/${station.totalPorts}</p>
+                            <span class="station-status status-${station.availablePorts > 0 ? 'available' : 'busy'}">
+                                ${station.availablePorts > 0 ? 'Available' : 'Busy'}
+                            </span>
+                        </div>
+                    `;
+
+                    marker.bindPopup(content);
+                    nearbyStations.push(marker);
+                });
+            } catch (error) {
+                console.error('Error fetching stations:', error);
+            }
+        }
+
+        function showLocationUpdate() {
+            const searchControl = document.querySelector('.leaflet-control-geocoder');
+            if (searchControl) {
+                searchControl.click();
+            }
+        }
+
+        // Authentication helper functions
+        function checkAuth() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = 'Login.html';
+                return false;
+            }
+            
+            // Check token expiration
+            try {
+                const tokenData = JSON.parse(atob(token.split('.')[1]));
+                const expirationTime = tokenData.exp * 1000; // Convert to milliseconds
+                if (Date.now() >= expirationTime) {
+                    localStorage.removeItem('token');
+                    window.location.href = 'Login.html';
+                    return false;
+                }
+            } catch (error) {
+                console.error('Token validation error:', error);
+                localStorage.removeItem('token');
+                window.location.href = 'Login.html';
+                return false;
+            }
+            
+            return true;
+        }
+
+        async function refreshToken() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) return false;
+
+                const response = await fetch('http://localhost:3000/refresh-token', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('token', data.token);
+                    return true;
+                }
+                return false;
+            } catch (error) {
+                console.error('Token refresh error:', error);
+                return false;
+            }
+        }
+
+        // Set up token refresh interval (every 15 minutes)
+        setInterval(async () => {
+            if (checkAuth()) {
+                await refreshToken();
+            }
+        }, 15 * 60 * 1000);
+
+        // Set up session timeout (1 hour)
+        let sessionTimeout;
+        function resetSessionTimeout() {
+            clearTimeout(sessionTimeout);
+            sessionTimeout = setTimeout(() => {
+                localStorage.removeItem('token');
+                window.location.href = 'Login.html';
+            }, 60 * 60 * 1000);
+        }
+
+        // Reset timeout on user activity
+        document.addEventListener('mousemove', resetSessionTimeout);
+        document.addEventListener('keypress', resetSessionTimeout);
+
+        async function loadUserProfile() {
+            if (!checkAuth()) return;
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('http://localhost:3000/profile', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.status === 401) {
+                    // Token expired, try to refresh
+                    if (await refreshToken()) {
+                        // Retry with new token
+                        return loadUserProfile();
+                    } else {
+                        window.location.href = 'Login.html';
+                        return;
+                    }
+                }
+
+                if (!response.ok) {
+                    throw new Error('Failed to fetch profile');
+                }
+
+                const data = await response.json();
+                const { user, car, bookings } = data;
+
+                // Update user information
+                document.getElementById('userName').textContent = user.name;
+                document.getElementById('userEmail').textContent = user.email;
+                document.getElementById('userPhone').textContent = user.phone || 'Not provided';
+                document.getElementById('userLocation').textContent = user.location || 'Not provided';
+
+                // Update map location if user has provided one
+                if (user.location) {
+                    const geocoder = new google.maps.Geocoder();
+                    const response = await geocoder.geocode({ address: user.location });
+                    if (response.results[0]) {
+                        const location = response.results[0].geometry.location;
+                        updateUserLocation(location);
+                        map.setCenter(location);
+                    }
+                }
+
+                // Update car information
+                if (car) {
+                    document.getElementById('carMake').textContent = car.make;
+                    document.getElementById('carModel').textContent = car.model;
+                    document.getElementById('carYear').textContent = car.year;
+                    document.getElementById('carBattery').textContent = `${car.batteryCapacity}kWh`;
+                } else {
+                    document.querySelector('.car-details').innerHTML = '<p>No car details provided</p>';
+                }
+
+                // Update bookings
+                const bookingsList = document.getElementById('bookingsList');
+                if (bookings.length === 0) {
+                    bookingsList.innerHTML = '<div class="no-bookings">No bookings found</div>';
+                } else {
+                    bookingsList.innerHTML = bookings.map(booking => `
+                        <div class="booking-card">
+                            <div>
+                                <h3>${booking.stationName}</h3>
+                                <p>${booking.location}</p>
+                                <span class="booking-status status-${booking.status.toLowerCase()}">
+                                    ${booking.status}
+                                </span>
+                            </div>
+                            <div>
+                                <div class="info-label">Date</div>
+                                <div class="info-value">${new Date(booking.date).toLocaleDateString()}</div>
+                                <div class="info-label">Time</div>
+                                <div class="info-value">${booking.startTime} - ${booking.endTime}</div>
+                            </div>
+                            <div>
+                                <div class="info-label">Power Output</div>
+                                <div class="info-value">${booking.powerOutput}</div>
+                                <div class="info-label">Price</div>
+                                <div class="info-value">₹${booking.pricePerKWh}/kWh</div>
+                            </div>
+                            <div class="actions">
+                                ${booking.status === 'Booked' ? `
+                                    <button class="btn btn-danger" onclick="cancelBooking('${booking.id}')">
+                                        Cancel Booking
+                                    </button>
+                                ` : ''}
+                                <a href="BookingConfirmation.html?id=${booking.id}" class="btn btn-outline">
+                                    View Details
+                                </a>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+                // Show error message to user
+            }
+        }
+
+        async function cancelBooking(bookingId) {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = 'Login.html';
+                    return;
+                }
+
+                const response = await fetch(`http://localhost:3000/bookings/${bookingId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        status: 'Cancelled'
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to cancel booking');
+                }
+
+                // Reload profile to update bookings
+                loadUserProfile();
+            } catch (error) {
+                console.error('Error cancelling booking:', error);
+                // Show error message to user
+            }
+        }
+
+        // Load profile when page loads
+        window.onload = () => {
+            initMap();
+            loadUserProfile();
+        };
+    </script>
+</body>
+</html> 
