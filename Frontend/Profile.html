@@ -259,7 +259,7 @@
                     return;
                 }
 
-                const response = await fetch('http://localhost:3000/profile', {
+                const response = await fetch(`${window.location.origin}/profile`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -333,23 +333,35 @@
 
         function displayBookings(bookings) {
             const bookingsList = document.getElementById('bookingsList');
-            bookingsList.innerHTML = bookings.map(booking => `
+            bookingsList.innerHTML = bookings.map(booking => {
+                const stationName = booking.stationName || (booking.station && booking.station.name) || 'EV Station';
+                const locationText = booking.location || (booking.station && booking.station.location) || '';
+                const start = booking.startTime ? new Date(booking.startTime) : (booking.date ? new Date(booking.date) : null);
+                const end = booking.endTime ? new Date(booking.endTime) : null;
+                const timeRange = (start && end)
+                    ? `${start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                    : (booking.startTime && booking.endTime ? `${booking.startTime} - ${booking.endTime}` : '');
+                const dateStr = start ? start.toLocaleDateString() : '';
+                const status = (booking.status || 'confirmed').toLowerCase();
+                const canAct = status === 'confirmed' || status === 'pending';
+                return `
                 <div class="booking-card">
-                    <h3>${booking.stationName}</h3>
+                    <h3>${stationName}</h3>
                     <div class="booking-details">
-                        <p><strong>Date:</strong> ${new Date(booking.date).toLocaleDateString()}</p>
-                        <p><strong>Time:</strong> ${booking.startTime} - ${booking.endTime}</p>
-                        <p><strong>Location:</strong> ${booking.location}</p>
-                        <p><strong>Status:</strong> <span class="status-badge status-${booking.status.toLowerCase()}">${booking.status}</span></p>
+                        <p><strong>Date:</strong> ${dateStr}</p>
+                        <p><strong>Time:</strong> ${timeRange}</p>
+                        <p><strong>Location:</strong> ${locationText}</p>
+                        <p><strong>Status:</strong> <span class="status-badge status-${status}">${status}</span></p>
                     </div>
                     <div class="action-buttons">
-                        ${booking.status === 'Booked' ? `
-                            <button class="btn btn-primary" onclick="completeBooking('${booking._id}')">Mark as Completed</button>
-                            <button class="btn btn-danger" onclick="cancelBooking('${booking._id}')">Cancel Booking</button>
+                        ${canAct ? `
+                            <button class="btn btn-primary" onclick="completeBooking('${booking._id || booking.id}')">Mark as Completed</button>
+                            <button class="btn btn-danger" onclick="cancelBooking('${booking._id || booking.id}')">Cancel Booking</button>
                         ` : ''}
                     </div>
                 </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         async function completeBooking(bookingId) {
@@ -360,7 +372,7 @@
                     return;
                 }
 
-                const response = await fetch(`http://localhost:3000/bookings/${bookingId}`, {
+                const response = await fetch(`${window.location.origin}/bookings/${bookingId}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
@@ -399,7 +411,7 @@
                     return;
                 }
 
-                const response = await fetch(`http://localhost:3000/bookings/${bookingId}`, {
+                const response = await fetch(`${window.location.origin}/bookings/${bookingId}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',

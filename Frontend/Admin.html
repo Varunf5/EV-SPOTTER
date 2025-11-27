@@ -165,7 +165,7 @@
     <script>
         async function loadStations() {
             try {
-                const response = await fetch('http://localhost:3000/stations');
+                const response = await fetch('http://localhost:3001/stations');
                 if (!response.ok) throw new Error('Failed to load stations');
 
                 const stations = await response.json();
@@ -223,7 +223,7 @@
             };
 
             try {
-                const response = await fetch('http://localhost:3000/stations', {
+                const response = await fetch('http://localhost:3001/stations', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(newStation),
@@ -253,7 +253,7 @@
             };
 
             try {
-                const response = await fetch(`http://localhost:3000/stations/${id}`, {
+                const response = await fetch(`http://localhost:3001/stations/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(updatedStation),
@@ -274,7 +274,7 @@
 
         async function deleteStation(id) {
             try {
-                const response = await fetch(`http://localhost:3000/stations/${id}`, { method: 'DELETE' });
+                const response = await fetch(`http://localhost:3001/stations/${id}`, { method: 'DELETE' });
 
                 if (response.ok) {
                     alert('Station deleted successfully');

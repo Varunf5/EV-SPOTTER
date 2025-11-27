@@ -10,14 +10,11 @@ const userSchema = new mongoose.Schema({
     },
     email: {
         type: String,
-        required: true,
-        unique: true,
         trim: true,
         lowercase: true
     },
     password: {
         type: String,
-        required: true,
         minlength: 6
     },
     phone: {
@@ -31,6 +28,11 @@ const userSchema = new mongoose.Schema({
             },
             message: props => `${props.value} is not a valid phone number!`
         }
+    },
+    carNumber: {
+        type: String,
+        trim: true,
+        match: /^[A-Z]{2}\d{2}[A-Z]{2}\d{4}$/
     },
     location: {
         type: String
@@ -48,6 +50,16 @@ const userSchema = new mongoose.Schema({
     vehicleType: {
         type: String,
         default: 'Not Specified'
+    },
+    verified: {
+        type: Boolean,
+        default: false
+    },
+    otpHash: {
+        type: String
+    },
+    otpExpiresAt: {
+        type: Date
     },
     tokens: [{
         token: {

@@ -1,6 +1,12 @@
 const mongoose = require('mongoose');
 
 const stationSchema = new mongoose.Schema({
+    tomtomId: {
+        type: String,
+        unique: true,
+        sparse: true, // Allows multiple null values
+        trim: true
+    },
     name: {
         type: String,
         required: true,

@@ -85,6 +85,7 @@
             border-radius: 8px;
             font-size: 1rem;
             transition: border-color 0.3s;
+            box-sizing: border-box;
         }
 
         .form-group input:focus {
@@ -193,21 +194,12 @@
                         <input type="password" id="confirmPassword" placeholder="Confirm your password" required>
                     </div>
                     <div class="form-group">
-                        <label for="location">Location (Optional)</label>
-                        <input type="text" id="location" placeholder="Enter your location">
+                        <label for="carNumber">Car Number</label>
+                        <input type="text" id="carNumber" placeholder="AP09AB1234" required>
                     </div>
                     <div class="form-group">
-                        <label for="vehicleType">Vehicle Type (Optional)</label>
-                        <select id="vehicleType">
-                            <option value="Not Specified">Select your vehicle type</option>
-                            <option value="Tesla Model 3">Tesla Model 3</option>
-                            <option value="Tesla Model S">Tesla Model S</option>
-                            <option value="Tesla Model X">Tesla Model X</option>
-                            <option value="Tesla Model Y">Tesla Model Y</option>
-                            <option value="Nissan Leaf">Nissan Leaf</option>
-                            <option value="Chevrolet Bolt">Chevrolet Bolt</option>
-                            <option value="Other">Other</option>
-                        </select>
+                        <label for="batteryCapacity">Battery Capacity (kWh)</label>
+                        <input type="number" id="batteryCapacity" placeholder="40" step="0.1" min="1" required>
                     </div>
                     <button type="submit" class="btn">Register</button>
                     <div id="message" class="error-message"></div>
@@ -228,8 +220,8 @@
             const phone = document.getElementById('phone').value;
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirmPassword').value;
-            const location = document.getElementById('location').value;
-            const vehicleType = document.getElementById('vehicleType').value;
+            const carNumber = document.getElementById('carNumber').value.trim().toUpperCase();
+            const batteryCapacity = document.getElementById('batteryCapacity').value.trim();
             const messageElement = document.getElementById('message');
 
             // Validate passwords match
@@ -250,8 +242,21 @@
                 return;
             }
 
+            // Validate car number (Indian format: AA00AA0000)
+            if (!/^[A-Z]{2}\d{2}[A-Z]{2}\d{4}$/.test(carNumber)) {
+                messageElement.textContent = 'Enter car number like AP09AB1234';
+                return;
+            }
+
+            // Validate battery capacity
+            if (!batteryCapacity || Number(batteryCapacity) <= 0) {
+                messageElement.textContent = 'Enter a valid battery capacity in kWh';
+                return;
+            }
+
             try {
-                const response = await fetch('http://localhost:3000/register', {
+                const base = window.location.origin;
+                const response = await fetch(`${base}/register`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -261,8 +266,8 @@
                         email, 
                         password,
                         phone,
-                        location: location || '',
-                        vehicleType: vehicleType || 'Not Specified'
+                        carNumber,
+                        car: { batteryCapacity }
                     })
                 });
 
@@ -271,10 +276,6 @@
                 if (response.ok) {
                     messageElement.className = 'success-message';
                     messageElement.textContent = 'Registration successful! Redirecting to login...';
-                    // Store the token if provided
-                    if (data.token) {
-                        localStorage.setItem('token', data.token);
-                    }
                     setTimeout(() => {
                         window.location.href = "Login.html";
                     }, 2000);

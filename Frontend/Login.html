@@ -73,6 +73,7 @@
             border-radius: 5px;
             font-size: 1rem;
             transition: border-color 0.3s;
+            box-sizing: border-box;
         }
 
         .form-group input:focus {
@@ -135,14 +136,14 @@
         <form id="loginForm">
             <div class="form-group">
                 <label for="email">Email</label>
-                <input type="email" id="email" name="email" required>
+                <input type="email" id="email" name="email" placeholder="you@example.com" required>
             </div>
-            
+
             <div class="form-group">
                 <label for="password">Password</label>
-                <input type="password" id="password" name="password" required>
+                <input type="password" id="password" name="password" placeholder="Enter your password" required>
             </div>
-            
+
             <button type="submit" class="btn btn-primary">Login</button>
         </form>
         
@@ -153,116 +154,63 @@
     </div>
 
     <script>
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            const errorMessage = document.getElementById('errorMessage');
-            const submitButton = document.querySelector('button[type="submit"]');
-            
-            // Clear previous error
-            errorMessage.style.display = 'none';
-            errorMessage.textContent = '';
-            
-            // Disable submit button while processing
-            submitButton.disabled = true;
-            submitButton.textContent = 'Logging in...';
-            
-            try {
-                const response = await fetch('http://localhost:3000/login', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ email, password })
-                });
-                
-                const data = await response.json();
-                
-                if (response.ok) {
-                    // Store token and user data
-                    localStorage.setItem('token', data.token);
-                    if (data.user) {
-                        localStorage.setItem('user', JSON.stringify(data.user));
-                    }
-                    
-                    // Show success message
-                    errorMessage.style.color = '#4CAF50';
-                    errorMessage.textContent = 'Login successful! Redirecting...';
-                    errorMessage.style.display = 'block';
-                    
-                    // Redirect to user profile
-                    setTimeout(() => {
-                        window.location.href = 'User.html';
-                    }, 1000);
-                } else {
-                    // Show error message
-                    errorMessage.style.color = '#F44336';
-                    errorMessage.textContent = data.error || 'Invalid email or password';
-                    errorMessage.style.display = 'block';
-                    
-                    // Re-enable submit button
-                    submitButton.disabled = false;
-                    submitButton.textContent = 'Login';
-                }
-            } catch (error) {
-                console.error('Login error:', error);
-                errorMessage.style.color = '#F44336';
-                errorMessage.textContent = 'Network error. Please check your connection and try again.';
-                errorMessage.style.display = 'block';
-                
-                // Re-enable submit button
-                submitButton.disabled = false;
-                submitButton.textContent = 'Login';
-            }
-        });
-
-        // Add input validation
+        const loginForm = document.getElementById('loginForm');
         const emailInput = document.getElementById('email');
         const passwordInput = document.getElementById('password');
         const errorMessage = document.getElementById('errorMessage');
 
-        emailInput.addEventListener('input', () => {
-            if (emailInput.validity.typeMismatch) {
-                emailInput.setCustomValidity('Please enter a valid email address');
-            } else {
-                emailInput.setCustomValidity('');
-            }
+        // Improve UX: focus first field
+        window.addEventListener('DOMContentLoaded', () => {
+            emailInput.focus();
         });
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorMessage.style.display = 'none';
+            errorMessage.textContent = '';
 
-        passwordInput.addEventListener('input', () => {
-            if (passwordInput.value.length < 6) {
-                passwordInput.setCustomValidity('Password must be at least 6 characters long');
-            } else {
-                passwordInput.setCustomValidity('');
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+            if (!email || !password) {
+                errorMessage.style.display = 'block';
+                errorMessage.textContent = 'Email and password are required';
+                return;
             }
-        });
 
-        // Check if user is already logged in
-        window.addEventListener('load', () => {
-            const token = localStorage.getItem('token');
-            if (token) {
-                // Verify token by making a request to the profile endpoint
-                fetch('http://localhost:3000/profile', {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                })
-                .then(response => {
-                    if (response.ok) {
-                        window.location.href = 'User.html';
-                    } else {
-                        localStorage.removeItem('token');
-                        localStorage.removeItem('user');
-                    }
-                })
-                .catch(() => {
-                    localStorage.removeItem('token');
-                    localStorage.removeItem('user');
+            const submitBtn = loginForm.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Logging in...';
+            try {
+                const base = window.location.origin;
+                const res = await fetch(`${base}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
                 });
+                const ct = res.headers.get('content-type') || '';
+                const data = ct.includes('application/json') ? await res.json() : { error: await res.text() };
+                if (res.ok && data && data.token) {
+                    localStorage.setItem('token', data.token);
+                    if (data.user) localStorage.setItem('user', JSON.stringify(data.user));
+                    window.location.href = 'User.html';
+                } else {
+                    errorMessage.style.color = '#F44336';
+                    errorMessage.textContent = (data && data.error) ? data.error : `Login failed. HTTP ${res.status}`;
+                    errorMessage.style.display = 'block';
+                }
+            } catch (e) {
+                errorMessage.style.color = '#F44336';
+                errorMessage.textContent = `Network error. ${e && e.message ? e.message : ''}`;
+                errorMessage.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login';
             }
         });
+
+        // Add input validation
+        const errorMessageEl = document.getElementById('errorMessage');
+
+        // Do not auto-redirect from Login; always show the login form even if a token exists
     </script>
 </body>
 </html>

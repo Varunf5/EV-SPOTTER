@@ -274,6 +274,71 @@ const stations = [
             shopping: ["Alpha One Mall", "Ahmedabad One", "Gulmohar Park"],
             entertainment: ["Science City", "Riverfront", "Kankaria Lake"]
         }
+    },
+    // Andhra Pradesh
+    {
+        name: "Vijayawada EV Point",
+        location: "Benz Circle, Vijayawada",
+        latitude: 16.5115,
+        longitude: 80.6160,
+        availablePorts: 5,
+        totalPorts: 5,
+        powerOutput: "150kW",
+        pricePerKWh: 0.38,
+        rating: 4.6,
+        reviews: 80,
+        amenities: ["Restrooms", "WiFi", "Parking"],
+        operatingHours: {
+            monday: { open: "24/7", close: "24/7" },
+            tuesday: { open: "24/7", close: "24/7" },
+            wednesday: { open: "24/7", close: "24/7" },
+            thursday: { open: "24/7", close: "24/7" },
+            friday: { open: "24/7", close: "24/7" },
+            saturday: { open: "24/7", close: "24/7" },
+            sunday: { open: "24/7", close: "24/7" }
+        },
+        chargingSpeeds: ["100kW", "150kW"],
+        estimatedChargingTime: {
+            "100kW": "25-35 minutes",
+            "150kW": "15-20 minutes"
+        },
+        nearbyAmenities: {
+            restaurants: ["PVR Ripples", "McDonald's"],
+            shopping: ["LEPL Centro"],
+            entertainment: ["Cinema"]
+        }
+    },
+    {
+        name: "Visakhapatnam Power Hub",
+        location: "RK Beach Road, Visakhapatnam",
+        latitude: 17.7042,
+        longitude: 83.3148,
+        availablePorts: 3,
+        totalPorts: 4,
+        powerOutput: "120kW",
+        pricePerKWh: 0.42,
+        rating: 4.3,
+        reviews: 65,
+        amenities: ["Restrooms", "Cafe", "Beach View"],
+        operatingHours: {
+            monday: { open: "06:00", close: "23:00" },
+            tuesday: { open: "06:00", close: "23:00" },
+            wednesday: { open: "06:00", close: "23:00" },
+            thursday: { open: "06:00", close: "23:00" },
+            friday: { open: "06:00", close: "23:00" },
+            saturday: { open: "06:00", close: "23:00" },
+            sunday: { open: "06:00", close: "23:00" }
+        },
+        chargingSpeeds: ["50kW", "120kW"],
+        estimatedChargingTime: {
+            "50kW": "50-60 minutes",
+            "120kW": "20-30 minutes"
+        },
+        nearbyAmenities: {
+            restaurants: ["Sea Inn", "The Eatery"],
+            shopping: ["Jagadamba Centre"],
+            entertainment: ["Submarine Museum"]
+        }
     }
 ];
 

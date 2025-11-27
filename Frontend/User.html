@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EV Charging Stations - Find Your Nearest Station</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- TomTom Maps SDK -->
+    <link rel="stylesheet" type="text/css" href="https://api.tomtom.com/maps-sdk-for-web/cdn/6.x/6.25.0/maps/maps.css" />
+    <script src="https://api.tomtom.com/maps-sdk-for-web/cdn/6.x/6.25.0/maps/maps-web.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <style>
@@ -126,6 +128,48 @@
             box-shadow: var(--shadow);
         }
 
+        .city-route-section {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #f0f0f0;
+            text-align: left;
+        }
+
+        .city-route-section h3 {
+            margin-bottom: 0.75rem;
+            font-size: 1.1rem;
+            color: var(--primary-color);
+        }
+
+        .city-route-inputs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .city-route-inputs input {
+            flex: 1;
+            min-width: 180px;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            font-size: 0.95rem;
+        }
+
+        .city-route-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+            align-items: center;
+        }
+
+        .city-route-summary {
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--light-text);
+        }
+
         .search-filters {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -144,6 +188,7 @@
             flex: 1;
             height: 5px;
             -webkit-appearance: none;
+            appearance: none;
             background: #ddd;
             border-radius: 5px;
             outline: none;
@@ -151,6 +196,7 @@
 
         .radius-selector input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
+            appearance: none;
             width: 20px;
             height: 20px;
             background: var(--primary-color);
@@ -224,6 +270,12 @@
             border-radius: 10px;
             overflow: hidden;
             box-shadow: var(--shadow);
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            min-height: 500px;
         }
 
         .station-list {
@@ -367,33 +419,10 @@
             margin-bottom: 1rem;
         }
 
-        .calendar-grid {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 0.5rem;
-        }
-
-        .calendar-day {
-            padding: 0.5rem;
-            text-align: center;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        .calendar-day:hover {
-            background-color: var(--primary-color);
-            color: white;
-        }
-
-        .calendar-day.available {
-            background-color: #E8F5E9;
-            color: #2E7D32;
-        }
-
-        .calendar-day.unavailable {
-            background-color: #FFEBEE;
-            color: #C62828;
-        }
+        .date-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-bottom: .5rem; }
+        .chip-group { display: flex; gap: .5rem; flex-wrap: wrap; }
+        .chip { padding: .4rem .8rem; border:1px solid #ddd; border-radius: 999px; cursor:pointer; }
+        .chip.active { background: var(--primary-color); color:#fff; border-color: var(--primary-color); }
 
         .favorite-btn {
             background: none;
@@ -602,7 +631,7 @@
             <a href="#pricing">Pricing</a>
             <a href="#about">About</a>
         </div>
-        <div class="auth-buttons">
+        <div class="auth-buttons" id="authButtons">
             <a href="Login.html" class="btn btn-outline">Login</a>
             <a href="Register.html" class="btn btn-primary">Register</a>
         </div>
@@ -613,40 +642,58 @@
         <p>Locate and book charging stations across Vijayawada with real-time availability</p>
         <div class="search-container">
             <input type="text" class="search-input" placeholder="Enter your location...">
+            <button id="useCurrentBtn" class="btn btn-outline" style="margin-left:8px;white-space:nowrap;">Use Current Location</button>
+            <p id="locationStatus" style="margin-top:0.5rem; font-size:0.85rem; color: var(--light-text); text-align:left;">Detecting your live location...</p>
             <div class="radius-selector">
                 <label>Search Radius:</label>
-                <input type="range" id="radiusSlider" min="1" max="20" value="5" step="1">
-                <span class="radius-value" id="radiusValue">5 km</span>
+                <input type="range" id="radiusSlider" min="1" max="200" value="200" step="1">
+                <span class="radius-value" id="radiusValue">200 km</span>
             </div>
             <div class="search-filters">
                 <div class="filter-group">
-                    <label>Power Output</label>
-                    <select id="powerFilter">
+                    <label>Fast Charging (50kW+)</label>
+                    <select id="fastChargingFilter">
                         <option value="">All</option>
-                        <option value="100">100kW+</option>
-                        <option value="150">150kW+</option>
-                        <option value="200">200kW+</option>
+                        <option value="true">Fast Charging Only</option>
                     </select>
                 </div>
                 <div class="filter-group">
-                    <label>Price Range</label>
-                    <select id="priceFilter">
+                    <label>Connector Type</label>
+                    <select id="connectorTypeFilter">
                         <option value="">All</option>
-                        <option value="0.3">Under ₹0.3/kWh</option>
-                        <option value="0.4">Under ₹0.4/kWh</option>
-                        <option value="0.5">Under ₹0.5/kWh</option>
+                        <option value="CCS2">CCS2</option>
+                        <option value="Type2">Type2</option>
+                        <option value="CHAdeMO">CHAdeMO</option>
+                        <option value="AC">AC</option>
                     </select>
                 </div>
                 <div class="filter-group">
-                    <label>Availability</label>
-                    <select id="availabilityFilter">
+                    <label>Slots Available</label>
+                    <select id="slotsAvailableFilter">
                         <option value="">All</option>
-                        <option value="available">Available Now</option>
-                        <option value="busy">Busy</option>
+                        <option value="true">Available Now</option>
                     </select>
                 </div>
             </div>
-            <button class="btn btn-primary" style="width: 100%;">Search Stations</button>
+            <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                <input type="text" id="citySearch" placeholder="Search by city..." class="search-input" style="flex: 1; margin-bottom: 0;">
+                <input type="text" id="pincodeSearch" placeholder="Search by pincode..." class="search-input" style="flex: 1; margin-bottom: 0;">
+            </div>
+                <div style="display:flex; gap:8px;">
+                    <button id="searchBtn" class="btn btn-primary" style="flex:1;">Search Stations</button>
+                    <button id="showStationsBtn" class="btn btn-outline" style="flex:1;">Show Stations</button>
+                </div>
+            <div class="city-route-section">
+                <h3>City-to-City Planner</h3>
+                <div class="city-route-inputs">
+                    <input type="text" id="fromCityInput" placeholder="From city (e.g., Hyderabad)">
+                    <input type="text" id="toCityInput" placeholder="To city (e.g., Vijayawada)">
+                </div>
+                <div class="city-route-actions">
+                    <button id="cityRouteBtn" class="btn btn-outline" style="flex: 1; min-width: 180px;">Find Stations Between Cities</button>
+                    <span id="cityRouteSummary" class="city-route-summary"></span>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -683,8 +730,14 @@
             <h3>Select Date and Time</h3>
             <button class="btn btn-outline" onclick="closeCalendar()">Close</button>
         </div>
-        <div class="calendar-grid" id="calendarGrid">
-            <!-- Calendar days will be populated here -->
+        <div class="date-row">
+            <input id="datePicker" type="date" />
+            <div class="chip-group">
+                <span class="chip" id="chipToday" onclick="quickPickDate('today')">Today</span>
+                <span class="chip" id="chipTomorrow" onclick="quickPickDate('tomorrow')">Tomorrow</span>
+                <span class="chip" onclick="quickPickDate('next')">+2 days</span>
+            </div>
+            <div id="selectionHint" style="margin-left:auto;color:#666;font-size:.9rem;"></div>
         </div>
         <div class="time-slots" id="timeSlots">
             <!-- Time slots will be populated here -->
@@ -694,301 +747,638 @@
         </div>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
+        // TomTom API Key - INSERT YOUR KEY HERE
+        const TOMTOM_API_KEY = 'Zssp7sybB4kOZd5Anwp8PufjQPT3ptYX';
+        
         let map;
         let userMarker;
         let watchId;
         let stations = [];
-        let currentRadius = 5; // Default radius in km
-        let radiusCircle;
+        let stationMarkers = [];
+        let currentRadius = 200; // Default radius in km
         let selectedTimeSlot = null;
         let selectedDate = null;
+        let lastSearchWasManual = false;
+        let autoRefreshInterval = null;
+        let currentUserLocation = null;
+        let cityRouteLayerId = 'cityRouteLine';
+        let cityRouteSourceId = 'cityRouteSource';
+        let cityRouteActive = false;
 
-        function initMap() {
-            // Initialize map with a world view
-            map = L.map('map').setView([0, 0], 2);
-        
-            // Add OpenStreetMap tiles
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '© OpenStreetMap contributors'
-            }).addTo(map);
+        function applyUserLocation(userLocation, options = {}) {
+            if (!userLocation || !map) return;
+            const lat = parseFloat(userLocation.lat);
+            const lng = parseFloat(userLocation.lng);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
 
-            // Get user's current location
-            if (navigator.geolocation) {
+            currentUserLocation = { lat, lng, accuracy: userLocation.accuracy };
+
+            if (options.resetRadius) {
+                const slider = document.getElementById('radiusSlider');
+                if (slider) {
+                    const defaultRadius = options.radiusValue || 200;
+                    slider.value = defaultRadius;
+                    currentRadius = defaultRadius;
+                    const radiusValueEl = document.getElementById('radiusValue');
+                    if (radiusValueEl) radiusValueEl.textContent = `${defaultRadius} km`;
+                }
+            }
+
+            if (options.statusMessage) {
+                setLocationStatus(options.statusMessage, options.statusError || false);
+            }
+
+            if (!userMarker) {
+                userMarker = new tt.Marker()
+                    .setLngLat([lng, lat])
+                    .addTo(map);
+            } else {
+                userMarker.setLngLat([lng, lat]);
+            }
+
+            if (!options.skipCenter) {
+                if (typeof map.flyTo === 'function') {
+                    map.flyTo({
+                        center: [lng, lat],
+                        zoom: options.zoom || Math.max(map.getZoom() || 12, 11),
+                        speed: options.smooth ? 0.8 : 1.2,
+                        essential: true
+                    });
+                } else {
+                    map.setCenter([lng, lat]);
+                    if (options.zoom) map.setZoom(options.zoom);
+                }
+            }
+
+            const overrideCityRoute = options.overrideCityRoute !== false;
+            if (!options.skipStations) {
+                updateNearbyStations({ lat, lng }, { overrideCityRoute });
+            }
+            if (!options.skipAutoRefresh) {
+                startAutoRefresh({ lat, lng });
+            }
+        }
+
+        function requestGeolocation() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    reject(new Error('unsupported'));
+                    return;
+                }
+                if (!window.isSecureContext) {
+                    const err = new Error('secure-context-required');
+                    err.code = 'SECURE_CONTEXT_REQUIRED';
+                    reject(err);
+                    return;
+                }
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
-                        const userLocation = {
+                        resolve({
                             lat: position.coords.latitude,
-                            lng: position.coords.longitude
-                        };
+                            lng: position.coords.longitude,
+                            accuracy: position.coords.accuracy
+                        });
+                    },
+                    (error) => reject(error),
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 15000,
+                        maximumAge: 0
+                    }
+                );
+            });
+        }
 
-                        console.log('User location:', userLocation);
-
-                        // Add user marker
-                        userMarker = L.circleMarker([userLocation.lat, userLocation.lng], {
-                            radius: 10,
-                            fillColor: '#4285F4',
-                            color: '#FFFFFF',
-                            weight: 2,
-                            opacity: 1,
-                            fillOpacity: 1
-                        }).addTo(map);
-                        
-                        // Center map on user's location
-                        map.setView([userLocation.lat, userLocation.lng], 12);
-
-                        // Add radius circle
-                        updateRadiusCircle(userLocation);
-
-                        // Update nearby stations
-                        updateNearbyStations(userLocation);
-
-                        // Start watching user's location
+        function startLocationWatch() {
+            if (!navigator.geolocation || !window.isSecureContext) return;
+            if (watchId) {
+                navigator.geolocation.clearWatch(watchId);
+            }
                         watchId = navigator.geolocation.watchPosition(
                             (position) => {
                                 const newLocation = {
                                     lat: position.coords.latitude,
-                                    lng: position.coords.longitude
-                                };
-                                console.log('User location updated:', newLocation);
-                                userMarker.setLatLng([newLocation.lat, newLocation.lng]);
-                                updateRadiusCircle(newLocation);
-                                updateNearbyStations(newLocation);
+                        lng: position.coords.longitude,
+                        accuracy: position.coords.accuracy
+                    };
+                    const accuracy = Math.round(newLocation.accuracy || 0);
+                    applyUserLocation(newLocation, {
+                        skipCenter: true,
+                        skipAutoRefresh: true,
+                        smooth: false,
+                        statusMessage: accuracy ? `Live location updated (±${accuracy} m)` : 'Live location updated',
+                        overrideCityRoute: false
+                    });
                             },
                             (error) => {
-                                console.error('Error getting location:', error);
-                                // Don't show alert, just log the error
-                                console.log('Please enter your location manually or enable location services');
+                    console.warn('watchPosition error:', error && error.message ? error.message : error);
                             },
                             {
                                 enableHighAccuracy: true,
-                                timeout: 5000,
-                                maximumAge: 0
-                            }
-                        );
-                    },
-                    (error) => {
-                        console.error('Error getting location:', error);
-                        // Don't show alert, just log the error
-                        console.log('Please enter your location manually or enable location services');
-                    }
-                );
+                    timeout: 10000,
+                    maximumAge: 5000
+                }
+            );
+        }
+
+        async function autoLocateUser(options = {}) {
+            const resetRadius = !!options.resetRadius;
+            const locatingMessage = options.userInitiated ? 'Locating you...' : 'Detecting your live location...';
+            setLocationStatus(locatingMessage);
+            try {
+                const location = await requestGeolocation();
+                const accuracy = Math.round(location.accuracy || 0);
+                applyUserLocation(location, {
+                    resetRadius,
+                    zoom: 13,
+                    smooth: true,
+                    statusMessage: accuracy ? `Using live location (±${accuracy} m)` : 'Using live location',
+                    overrideCityRoute: true
+                });
+                startLocationWatch();
+            } catch (error) {
+                const secureError = error && (error.code === 'SECURE_CONTEXT_REQUIRED' || error.message === 'secure-context-required');
+                if (secureError) {
+                    setLocationStatus('Browser blocked GPS because this page is not secure (HTTPS). Using approximate location instead.', true);
+                } else if (error && error.code === 1) {
+                    setLocationStatus('Location permission denied. Using approximate location instead.', true);
             } else {
-                console.log('Geolocation is not supported by your browser. Please enter your location manually.');
+                    setLocationStatus('Unable to get precise location. Using approximate location instead.', true);
+                }
+                await fetchIPLocation({ fallback: true, resetRadius });
             }
         }
 
-        function updateRadiusCircle(location) {
-            if (radiusCircle) {
-                map.removeLayer(radiusCircle);
+        function setLocationStatus(message, isError = false) {
+            const statusEl = document.getElementById('locationStatus');
+            if (!statusEl) return;
+            statusEl.textContent = message;
+            statusEl.style.color = isError ? '#C62828' : 'var(--light-text)';
+        }
+
+        function initMap() {
+            // Wait for TomTom SDK to be fully loaded
+            if (typeof tt === 'undefined') {
+                console.error('TomTom Maps SDK not loaded. Please check your internet connection.');
+                document.getElementById('map').innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">Map loading... Please ensure TomTom Maps SDK is accessible.</div>';
+                return;
             }
-            radiusCircle = L.circle([location.lat, location.lng], {
-                radius: currentRadius * 1000, // Convert km to meters
-                color: '#4285F4',
-                fillColor: '#4285F4',
-                fillOpacity: 0.1,
-                weight: 2
-            }).addTo(map);
+
+            try {
+                console.log('Initializing TomTom map with key:', TOMTOM_API_KEY ? 'Present' : 'Missing');
+                
+                // Initialize TomTom map with proper error handling
+                // Try multiple style formats if one fails
+                const mapOptions = {
+                    key: TOMTOM_API_KEY,
+                    container: 'map',
+                    center: [80.6167, 16.5062], // Default: Vijayawada, India
+                    zoom: 12,
+                    language: 'en-GB'
+                };
+
+                // Don't specify style - let TomTom SDK use default to avoid Fetch API errors
+                // The tomtom:// scheme causes issues with browser Fetch API
+                // mapOptions.style = 'tomtom://vector/1/basic-main'; // This causes Fetch API errors
+                
+                console.log('Creating TomTom map with options:', {
+                    container: mapOptions.container,
+                    center: mapOptions.center,
+                    zoom: mapOptions.zoom,
+                    style: mapOptions.style,
+                    hasKey: !!mapOptions.key
+                });
+
+                map = tt.map(mapOptions);
+                
+                console.log('Map object created:', map);
+
+                // Add error event listener
+                map.on('error', (e) => {
+                    console.error('TomTom Map Error:', e);
+                    if (e.error && e.error.message) {
+                        console.error('Error details:', e.error.message);
+                    }
+                });
+
+                // Wait for map to load before adding controls
+                map.on('load', () => {
+                    console.log('✅ TomTom map loaded successfully');
+                    
+                    // Verify map canvas is rendered
+                    setTimeout(() => {
+                        const mapContainer = document.getElementById('map');
+                        const mapCanvas = mapContainer.querySelector('canvas');
+                        if (mapCanvas) {
+                            console.log('✅ Map canvas found:', {
+                                width: mapCanvas.width,
+                                height: mapCanvas.height,
+                                visible: mapCanvas.offsetWidth > 0 && mapCanvas.offsetHeight > 0
+                            });
+                            if (mapCanvas.width === 0 || mapCanvas.height === 0) {
+                                console.warn('⚠️ Map canvas has zero dimensions - tiles may not be loading');
+                            }
+                        } else {
+                            console.error('❌ Map canvas not found - map tiles may not be rendering');
+                        }
+                    }, 500);
+                    
+                    // Add controls after map loads
+                    map.addControl(new tt.NavigationControl());
+                    map.addControl(new tt.FullscreenControl());
+                    
+                    // Ensure map is properly sized
+                    setTimeout(() => {
+                        if (map) {
+                            map.resize();
+                            console.log('Map resized');
+                        }
+                    }, 100);
+                });
+
+                // Handle style loading errors
+                map.on('styledata', () => {
+                    console.log('Map style data loaded');
+                });
+
+                // Check if map tiles load within 5 seconds
+                let mapLoadTimeout = setTimeout(() => {
+                    const mapContainer = document.getElementById('map');
+                    const mapCanvas = mapContainer.querySelector('canvas');
+                    if (!mapCanvas || mapCanvas.width === 0) {
+                        console.warn('Map tiles may not be loading. Checking API key permissions...');
+                        console.warn('Your TomTom API key needs "Maps" service enabled in the TomTom Developer Portal.');
+                        console.warn('Visit: https://developer.tomtom.com/user/myservices');
+                    }
+                }, 5000);
+
+                // Clear timeout if map loads successfully
+                map.on('load', () => {
+                    clearTimeout(mapLoadTimeout);
+                });
+
+                // Fallback resize after a delay
+                setTimeout(() => {
+                    if (map) {
+                        map.resize();
+                    }
+                }, 500);
+            } catch (error) {
+                console.error('Error initializing TomTom map:', error);
+                console.error('Error stack:', error.stack);
+                document.getElementById('map').innerHTML = `
+                    <div style="padding: 20px; text-align: center; color: #F44336;">
+                        <h3>Error loading map</h3>
+                        <p>${error.message || 'Unknown error'}</p>
+                        <p>Please check:</p>
+                        <ul style="text-align: left; display: inline-block;">
+                            <li>Internet connection</li>
+                            <li>TomTom API key permissions</li>
+                            <li>Browser console for details</li>
+                        </ul>
+                        <button onclick="location.reload()" style="margin-top: 10px; padding: 8px 16px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">Reload Page</button>
+                    </div>
+                `;
+            }
+
+            // Do not auto-locate immediately to avoid duplicate permission prompts.
+            // Location will be requested on first user interaction (click) by the handler below.
+        }
+
+        function startAutoRefresh(userLocation) {
+            // Clear existing interval
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            // Refresh every 30 seconds
+            autoRefreshInterval = setInterval(() => {
+                if (currentUserLocation) {
+                    console.log('[Auto-refresh] Updating stations...');
+                    updateNearbyStations(currentUserLocation, { overrideCityRoute: false });
+                }
+            }, 30000);
+        }
+
+        async function fetchIPLocation(options = {}) {
+            try {
+                const response = await fetch('https://ipapi.co/json/');
+                if (!response.ok) throw new Error('IP lookup failed');
+                const data = await response.json();
+                if (data.latitude && data.longitude) {
+                    const userLocation = {
+                        lat: parseFloat(data.latitude),
+                        lng: parseFloat(data.longitude)
+                    };
+                    const message = options.fallback
+                        ? 'Using approximate location based on network.'
+                        : 'Located you using network approximation.';
+                    applyUserLocation(userLocation, {
+                        resetRadius: options.resetRadius,
+                        zoom: options.zoom || 11,
+                        smooth: false,
+                        statusMessage: message,
+                        overrideCityRoute: options.overrideCityRoute !== false
+                    });
+                    return userLocation;
+                }
+                throw new Error('Missing coordinates from IP API');
+            } catch (error) {
+                console.error('Error fetching IP location:', error);
+                setLocationStatus('Automatic location failed. Please enter your city or pincode manually.', true);
+                return null;
+            }
         }
 
         // Update radius value display
         document.getElementById('radiusSlider').addEventListener('input', function(e) {
             currentRadius = parseInt(e.target.value);
             document.getElementById('radiusValue').textContent = `${currentRadius} km`;
-            if (userMarker) {
-                const userLocation = userMarker.getLatLng();
-                updateRadiusCircle({ lat: userLocation.lat, lng: userLocation.lng });
+            if (currentUserLocation) {
+                updateNearbyStations(currentUserLocation);
             }
         });
 
-        function createStationMarker(station) {
-            const markerDiv = document.createElement('div');
-            markerDiv.className = `station-marker ${station.availablePorts > 0 ? 'available' : 'busy'}`;
-            
-            const portCount = document.createElement('div');
-            portCount.className = 'port-count';
-            portCount.textContent = station.availablePorts;
-            markerDiv.appendChild(portCount);
-
-            const icon = L.divIcon({
-                html: markerDiv.outerHTML,
-                className: 'custom-div-icon',
-                iconSize: [30, 30],
-                iconAnchor: [15, 15]
-            });
-
-            return icon;
-        }
+        // Removed - now using createTomTomMarker instead
 
         function createStationPopup(station) {
             const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+            const connectors = station.connectors || [];
+            const connectorTypes = [...new Set(connectors.map(c => c.type || c.connectorStandard || 'Unknown').filter(Boolean))];
+            const hasFastCharging = connectors.some(c => {
+                const power = parseFloat(c.power) || 0;
+                return power >= 50;
+            });
+            const amenities = Array.isArray(station.amenities) ? station.amenities : [];
+            const safeStationName = (station.name || 'EV Charging Station').replace(/'/g, "\\'");
+            
+            // Determine availability status
+            let statusText = 'Unknown';
+            let statusColor = '#gray';
+            if (station.availablePorts !== null && station.totalPorts !== null) {
+                if (station.availablePorts === 0) {
+                    statusText = 'All Slots Occupied';
+                    statusColor = '#F44336';
+                } else if (station.availablePorts < station.totalPorts * 0.3) {
+                    statusText = 'Limited Slots';
+                    statusColor = '#FFC107';
+                } else {
+                    statusText = 'Slots Available';
+                    statusColor = '#4CAF50';
+                }
+            }
+            
             return `
-                <div class="station-popup">
-                    <h3>${station.name}</h3>
-                    <div class="info-row">
-                        <span class="info-label">Location:</span>
-                        <span class="info-value">${station.location}</span>
+                <div class="station-popup" style="min-width: 250px; max-width: 350px;">
+                    <h3 style="margin: 0 0 10px 0; color: #4CAF50;">${station.name || 'EV Charging Station'}</h3>
+                    <div class="info-row" style="margin: 8px 0;">
+                        <span class="info-label" style="font-weight: 600;">Location:</span>
+                        <span class="info-value">${station.location || 'Unknown'}</span>
                     </div>
-                    <div class="info-row">
-                        <span class="info-label">Distance:</span>
-                        <span class="info-value">${(station.distance / 1000).toFixed(1)} km</span>
+                    ${station.address ? `
+                        <div class="info-row" style="margin: 8px 0; font-size: 0.9em; color: #666;">
+                            ${station.address.street ? station.address.street + ', ' : ''}
+                            ${station.address.city || ''} ${station.address.state || ''}
+                            ${station.address.postalCode ? ' - ' + station.address.postalCode : ''}
                     </div>
-                    <div class="info-row">
-                        <span class="info-label">Available Ports:</span>
-                        <span class="info-value">${station.availablePorts}/${station.totalPorts}</span>
+                    ` : ''}
+                    <div class="info-row" style="margin: 8px 0;">
+                        <span class="info-label" style="font-weight: 600;">Distance:</span>
+                        <span class="info-value">${(Number(station.distance || 0)).toFixed(1)} km</span>
                     </div>
-                    <div class="info-row">
-                        <span class="info-label">Power Output:</span>
-                        <span class="info-value">${station.powerOutput}</span>
+                    <div class="info-row" style="margin: 8px 0;">
+                        <span class="info-label" style="font-weight: 600;">Status:</span>
+                        <span class="info-value" style="color: ${statusColor}; font-weight: 600;">${statusText}</span>
                     </div>
-                    <div class="info-row">
-                        <span class="info-label">Price:</span>
-                        <span class="info-value">₹${station.pricePerKWh}/kWh</span>
+                    <div style="margin: 10px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px;">
+                        <button onclick="getDirections(${station.latitude}, ${station.longitude}, '${(station.name || 'Station').replace(/'/g, "\\'")}'); event.stopPropagation();" style="padding: 8px 12px; background: #2196F3; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85em; font-weight: 500;">Route Preview</button>
+                        <button onclick="openExternalNavigation(${station.latitude}, ${station.longitude}); event.stopPropagation();" style="padding: 8px 12px; background: #0F9D58; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85em; font-weight: 500;">Google Maps</button>
+                        <button onclick="showBookingCalendar('${station._id || station.id}'); event.stopPropagation();" style="padding: 8px 12px; background: #4CAF50; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85em; font-weight: 500;">Book Now</button>
                     </div>
-                    <div class="charging-info">
-                        <h4>Charging Speeds</h4>
-                        <div>
-                            ${station.chargingSpeeds.map(speed => `
-                                <span class="charging-speed">${speed}</span>
-                                <span class="charging-time">${station.estimatedChargingTime[speed]}</span>
-                            `).join('')}
+                    <div class="info-row" style="margin: 8px 0;">
+                        <span class="info-label" style="font-weight: 600;">Available Ports:</span>
+                        <span class="info-value">${station.availablePorts !== null ? station.availablePorts : 'N/A'}/${station.totalPorts !== null ? station.totalPorts : 'N/A'}</span>
                         </div>
-                    </div>
-                    <div class="nearby-amenities">
-                        <h4>Nearby Amenities</h4>
-                        <div class="amenity-category">
-                            <h4>Restaurants</h4>
-                            <div class="amenity-list">
-                                ${station.nearbyAmenities.restaurants.map(restaurant => `
-                                    <span class="amenity-item">${restaurant}</span>
+                    ${connectors.length > 0 ? `
+                        <div style="margin: 12px 0; padding-top: 12px; border-top: 1px solid #eee;">
+                            <h4 style="margin: 0 0 8px 0; font-size: 0.95em; color: #4CAF50;">Connectors:</h4>
+                            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                                ${connectors.map(c => `
+                                    <span style="background: #E3F2FD; padding: 4px 8px; border-radius: 12px; font-size: 0.85em;">
+                                        ${c.type || c.connectorStandard || 'Unknown'} ${c.power ? `(${c.power}kW)` : ''}
+                                        <span style="color: ${c.status === 'available' || c.status === 'free' ? '#4CAF50' : '#F44336'};">
+                                            ${c.status === 'available' || c.status === 'free' ? '✓' : '✗'}
+                                        </span>
+                                    </span>
                                 `).join('')}
                             </div>
                         </div>
-                        <div class="amenity-category">
-                            <h4>Shopping</h4>
-                            <div class="amenity-list">
-                                ${station.nearbyAmenities.shopping.map(shop => `
-                                    <span class="amenity-item">${shop}</span>
-                                `).join('')}
+                    ` : ''}
+                    ${connectorTypes.length > 0 ? `
+                        <div style="margin: 8px 0;">
+                            <span class="info-label" style="font-weight: 600;">Types:</span>
+                            <span class="info-value">${connectorTypes.join(', ')}</span>
                             </div>
+                    ` : ''}
+                    ${amenities.length > 0 ? `
+                        <div style="margin: 8px 0;">
+                            <span class="info-label" style="font-weight: 600;">Amenities:</span>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+                                ${amenities.slice(0,6).map(item => `<span class="amenity-tag" style="background:#FFF3E0;color:#E65100;">${item}</span>`).join('')}
+                                ${amenities.length > 6 ? `<span class="amenity-tag">+${amenities.length - 6}</span>` : ''}
                         </div>
-                        <div class="amenity-category">
-                            <h4>Entertainment</h4>
-                            <div class="amenity-list">
-                                ${station.nearbyAmenities.entertainment.map(ent => `
-                                    <span class="amenity-item">${ent}</span>
-                                `).join('')}
                             </div>
+                    ` : ''}
+                    ${hasFastCharging ? `
+                        <div style="margin: 8px 0; color: #FF9800; font-weight: 600;">
+                            ⚡ Fast Charging Available (50kW+)
                         </div>
+                    ` : ''}
+                    ${station.lastUpdated ? `
+                        <div style="margin: 8px 0; font-size: 0.85em; color: #999;">
+                            Last updated: ${new Date(station.lastUpdated).toLocaleTimeString()}
                     </div>
-                    <div class="actions">
-                        <button class="btn btn-primary" onclick="showBookingCalendar('${station.id}')">Book Now</button>
-                        <button class="btn btn-outline" onclick="toggleFavorite('${station.id}')">
-                            ${favorites.includes(station.id) ? '★' : '☆'} Favorite
+                    ` : ''}
+                    <div class="actions" style="margin-top: 12px; display: flex; gap: 8px;">
+                        <button class="btn btn-primary" onclick="showBookingCalendar('${station._id || station.id}')" style="flex: 1; padding: 8px;">Book Now</button>
+                        <button class="btn btn-outline" onclick="toggleFavorite('${station.id}')" style="padding: 8px;">
+                            ${favorites.includes(station.id) ? '★' : '☆'}
                         </button>
                     </div>
                 </div>
             `;
         }
 
-        // Add search functionality
-        document.querySelector('.search-container button').addEventListener('click', async () => {
-            const locationInput = document.querySelector('.search-input');
-            const location = locationInput.value.trim();
+        // Add search functionality with city/pincode support
+        document.getElementById('searchBtn').addEventListener('click', async () => {
+            lastSearchWasManual = true;
+            const city = document.getElementById('citySearch')?.value.trim() || '';
+            const pincode = document.getElementById('pincodeSearch')?.value.trim() || '';
             
-            if (!location) {
-                alert('Please enter a location');
+            if (!city && !pincode && !currentUserLocation) {
+                alert('Please enter a city or pincode, or use "Use Current Location"');
                 return;
             }
 
             try {
-                // First, try to get coordinates for the entered location
-                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(location)}`);
-                const data = await response.json();
+                let userLocation = currentUserLocation;
                 
-                if (data && data.length > 0) {
-                    const { lat, lon } = data[0];
-                    const userLocation = { lat: parseFloat(lat), lng: parseFloat(lon) };
+                // If city or pincode provided, geocode it
+                if (city || pincode) {
+                    const searchQuery = city ? `${city}, India` : `${pincode}, India`;
+                    const url = new URL(`${window.location.origin}/api/tomtom/stations`);
+                    url.searchParams.append('city', city || '');
+                    url.searchParams.append('pincode', pincode || '');
+                    url.searchParams.append('radius', currentRadius);
+                    
+                    // Use TomTom geocoding via our backend
+                    const response = await fetch(url);
+                    if (response.ok) {
+                const data = await response.json();
+                        if (data.stations && data.stations.length > 0) {
+                            // Use first station's location as center (or geocode separately)
+                            const firstStation = data.stations[0];
+                            userLocation = {
+                                lat: firstStation.latitude,
+                                lng: firstStation.longitude
+                            };
+                        }
+                    }
+                    
+                    // Fallback: use backend geocoding proxy
+                    if (!userLocation) {
+                        try {
+                            const geocodeUrl = `${window.location.origin}/api/tomtom/geocode?query=${encodeURIComponent(searchQuery)}`;
+                            const geoResp = await fetch(geocodeUrl);
+                            if (geoResp.ok) {
+                                const geoData = await geoResp.json();
+                                if (geoData && (geoData.lat || geoData.lon)) {
+                                    userLocation = {
+                                        lat: geoData.lat,
+                                        lng: geoData.lon
+                                    };
+                                }
+                            }
+                        } catch (e) {
+                            console.warn('Backend geocode failed, falling back to IP lookup', e);
+                        }
+                    }
+                }
+                
+                if (!userLocation) {
+                    alert('Location not found. Please try a different city or pincode.');
+                    return;
+                }
+                
+                currentUserLocation = userLocation;
                     
                     // Update map view
-                    map.setView([userLocation.lat, userLocation.lng], 12);
+                map.setCenter([userLocation.lng, userLocation.lat]);
+                map.setZoom(12);
                     
                     // Update user marker
                     if (userMarker) {
-                        userMarker.setLatLng([userLocation.lat, userLocation.lng]);
+                    userMarker.setLngLat([userLocation.lng, userLocation.lat]);
                     } else {
-                        userMarker = L.circleMarker([userLocation.lat, userLocation.lng], {
-                            radius: 10,
-                            fillColor: '#4285F4',
-                            color: '#FFFFFF',
-                            weight: 2,
-                            opacity: 1,
-                            fillOpacity: 1
-                        }).addTo(map);
-                    }
-                    
-                    // Update radius circle
-                    updateRadiusCircle(userLocation);
+                    userMarker = new tt.Marker()
+                        .setLngLat([userLocation.lng, userLocation.lat])
+                        .addTo(map);
+                }
                     
                     // Update nearby stations
                     updateNearbyStations(userLocation);
-                } else {
-                    alert('Location not found. Please try a different location.');
-                }
+                
+                // Restart auto-refresh
+                startAutoRefresh(userLocation);
             } catch (error) {
-                console.error('Error searching location:', error);
+                console.error('[TomTom] Error searching location:', error);
                 alert('Error searching location. Please try again.');
             }
         });
 
-        async function updateNearbyStations(userLocation) {
-            try {
-                const radius = document.getElementById('radiusSlider').value || 5; // Default 5km radius
-                const url = new URL('http://localhost:3000/stations');
-                url.searchParams.append('latitude', userLocation.lat);
-                url.searchParams.append('longitude', userLocation.lng);
-                url.searchParams.append('radius', radius);
+        // Add filter change listeners to trigger updates
+        ['fastChargingFilter', 'connectorTypeFilter', 'slotsAvailableFilter'].forEach(filterId => {
+            const filter = document.getElementById(filterId);
+            if (filter) {
+                filter.addEventListener('change', () => {
+                    if (currentUserLocation) {
+                        updateNearbyStations(currentUserLocation);
+                    }
+                });
+            }
+        });
 
-                console.log('Fetching stations with params:', {
-                    latitude: userLocation.lat,
-                    longitude: userLocation.lng,
-                    radius: radius
+        async function updateNearbyStations(userLocation, options = {}) {
+            try {
+                const shouldOverrideRoute = options.overrideCityRoute !== false;
+                if (cityRouteActive && !shouldOverrideRoute) {
+                    console.log('[Route] City-to-city mode active, skipping nearby refresh.');
+                    return;
+                }
+                if (shouldOverrideRoute) {
+                    resetCityRouteView();
+                }
+                // Validate location coordinates more robustly
+                if (!userLocation) {
+                    console.warn('No user location provided');
+                    return;
+                }
+                
+                const lat = parseFloat(userLocation.lat);
+                const lng = parseFloat(userLocation.lng);
+                
+                if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                    console.error('Invalid location coordinates:', { lat, lng, userLocation });
+                    throw new Error('Invalid location coordinates');
+                }
+                
+                // Use validated coordinates
+                const validLocation = { lat, lng };
+                
+                const radius = document.getElementById('radiusSlider').value || 50;
+                const city = document.getElementById('citySearch')?.value.trim() || '';
+                const pincode = document.getElementById('pincodeSearch')?.value.trim() || '';
+                const fastCharging = document.getElementById('fastChargingFilter')?.value || '';
+                const connectorType = document.getElementById('connectorTypeFilter')?.value || '';
+                const slotsAvailable = document.getElementById('slotsAvailableFilter')?.value || '';
+
+                // Use TomTom API endpoint
+                const url = new URL(`${window.location.origin}/api/tomtom/stations-with-availability`);
+                url.searchParams.append('lat', validLocation.lat);
+                url.searchParams.append('lon', validLocation.lng);
+                url.searchParams.append('radius', radius);
+                if (city) url.searchParams.append('city', city);
+                if (pincode) url.searchParams.append('pincode', pincode);
+                if (fastCharging) url.searchParams.append('fastCharging', fastCharging);
+                if (connectorType) url.searchParams.append('connectorType', connectorType);
+                if (slotsAvailable) url.searchParams.append('slotsAvailable', slotsAvailable);
+
+                console.log('[TomTom] Fetching stations with params:', {
+                    lat: validLocation.lat,
+                    lon: validLocation.lng,
+                    radius,
+                    city,
+                    pincode,
+                    fastCharging,
+                    connectorType,
+                    slotsAvailable
                 });
 
                 const response = await fetch(url);
                 if (!response.ok) {
                     const errorData = await response.json();
-                    throw new Error(errorData.details || 'Failed to fetch stations');
+                    throw new Error(errorData.details || errorData.error || 'Failed to fetch stations');
                 }
                 
-                const stations = await response.json();
-                console.log('Received stations:', stations);
+                const data = await response.json();
+                stations = data.stations || [];
+                console.log('[TomTom] Received stations:', stations);
                 
-                const stationsList = document.getElementById('stationsList');
-                stationsList.innerHTML = '';
-
-                if (!stations || stations.length === 0) {
-                    stationsList.innerHTML = `
-                        <div class="no-stations">
-                            <p>No stations found within ${radius}km of your location.</p>
-                            <p>Try increasing the search radius or selecting a different location.</p>
-                        </div>
-                    `;
-                    return;
-                }
-
-                // Display stations
-                const availableStations = stations.filter(station => station.availablePorts > 0);
-                availableStations.forEach(station => {
-                    const stationCard = createStationCard(station, userLocation);
-                    stationsList.appendChild(stationCard);
-                });
-
-                // Update map markers
-                updateMapMarkers(availableStations, userLocation);
+                updateStationCards(stations, validLocation, { radius });
+                updateMapMarkers(stations, validLocation);
             } catch (error) {
-                console.error('Error updating nearby stations:', error);
+                console.error('[TomTom] Error updating nearby stations:', error);
                 document.getElementById('stationsList').innerHTML = `
                     <div class="error-message">
                         <p>Error loading stations. Please try again.</p>
@@ -998,66 +1388,586 @@
             }
         }
 
+        function clearMapMarkers() {
+            stationMarkers.forEach(marker => {
+                marker.remove();
+            });
+            stationMarkers = [];
+        }
+
         function updateMapMarkers(stations, userLocation) {
-            // Clear existing markers
-            stations.forEach(station => {
-                if (station.marker) {
-                    map.removeLayer(station.marker);
-                }
+            clearMapMarkers();
+
+            stations.forEach((station, idx) => {
+                const color = station.markerColor || '#9E9E9E';
+                const marker = createTomTomMarker(station, color);
+                marker.addTo(map);
+                stationMarkers.push(marker);
+                station.marker = marker;
+                
+                // Sync map marker click to list scroll & highlight
+                marker.getElement().addEventListener('click', () => {
+                    const listItem = document.querySelector(`[data-station-id="${station._id || station.id}"]`);
+                    if (listItem) {
+                        listItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        listItem.style.backgroundColor = '#E8F5E9';
+                        setTimeout(() => { listItem.style.backgroundColor = ''; }, 1500);
+                    }
+                });
             });
 
-            // Add new markers
-            stations.forEach(station => {
-                const marker = L.marker([station.latitude, station.longitude], {
-                    icon: createStationMarker(station)
-                }).addTo(map);
-                
-                const popup = createStationPopup(station);
-                marker.bindPopup(popup);
-                station.marker = marker;
+            // Fit all stations and user location in view
+            if (stations.length > 1 && map) {
+                try {
+                    const bounds = new tt.LngLatBounds();
+                    stations.forEach(station => {
+                        bounds.extend([station.longitude, station.latitude]);
+                    });
+                    if (currentUserLocation) {
+                        bounds.extend([currentUserLocation.lng, currentUserLocation.lat]);
+                    }
+                    map.fitBounds(bounds, { padding: 60, duration: 800 });
+                } catch (err) {
+                    console.warn('Unable to fit bounds for stations:', err);
+                }
+            }
+        }
+
+        function createTomTomMarker(station, color) {
+            const markerElement = document.createElement('div');
+            markerElement.className = 'tomtom-marker';
+            markerElement.style.width = '36px';
+            markerElement.style.height = '36px';
+            markerElement.style.borderRadius = '50%';
+            markerElement.style.backgroundColor = color;
+            markerElement.style.border = '3px solid white';
+            markerElement.style.boxShadow = '0 3px 8px rgba(0,0,0,0.4)';
+            markerElement.style.display = 'flex';
+            markerElement.style.alignItems = 'center';
+            markerElement.style.justifyContent = 'center';
+            markerElement.style.color = 'white';
+            markerElement.style.fontSize = '13px';
+            markerElement.style.fontWeight = 'bold';
+            markerElement.style.cursor = 'pointer';
+            markerElement.style.transition = 'transform 0.2s';
+            
+            if (station.availablePorts !== null && station.availablePorts !== undefined) {
+                markerElement.textContent = station.availablePorts;
+            }
+
+            markerElement.addEventListener('mouseenter', () => {
+                markerElement.style.transform = 'scale(1.2)';
             });
+            markerElement.addEventListener('mouseleave', () => {
+                markerElement.style.transform = 'scale(1)';
+            });
+
+            const marker = new tt.Marker({ element: markerElement })
+                .setLngLat([station.longitude, station.latitude]);
+
+            const popupContent = createStationPopup(station);
+            const popup = new tt.Popup({ offset: 35 })
+                .setHTML(popupContent);
+            
+            marker.setPopup(popup);
+            marker.stationId = station._id || station.id;
+            marker.stationData = station;
+            
+            return marker;
+        }
+
+        async function handleCityRouteSearch() {
+            const fromCityInput = document.getElementById('fromCityInput');
+            const toCityInput = document.getElementById('toCityInput');
+            const summaryEl = document.getElementById('cityRouteSummary');
+            const button = document.getElementById('cityRouteBtn');
+            if (!fromCityInput || !toCityInput || !button) return;
+
+            const fromCity = fromCityInput.value.trim();
+            const toCity = toCityInput.value.trim();
+
+            if (!fromCity || !toCity) {
+                if (summaryEl) summaryEl.textContent = 'Please enter both cities to plan your route.';
+                return;
+            }
+
+            if (summaryEl) summaryEl.textContent = 'Building route and finding stations...';
+            button.disabled = true;
+            const originalLabel = 'Find Stations Between Cities';
+            button.textContent = 'Finding...';
+
+            try {
+                const url = new URL(`${window.location.origin}/api/tomtom/city-route-stations`);
+                url.searchParams.set('fromCity', fromCity);
+                url.searchParams.set('toCity', toCity);
+
+                const response = await fetch(url);
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.error || 'Unable to fetch route data');
+                }
+
+                const data = await response.json();
+                stations = data.stations || [];
+                cityRouteActive = true;
+                const referenceLocation = currentUserLocation || (data.from ? { lat: data.from.lat, lng: data.from.lon } : null);
+                updateStationCards(stations, referenceLocation);
+                updateMapMarkers(stations);
+                renderCityRoute(data);
+
+                const dist = data.route?.distanceKm || '?';
+                const duration = data.route?.durationMin || '?';
+                if (summaryEl) {
+                    summaryEl.textContent = `Found ${stations.length} stations between ${fromCity} and ${toCity}. Route ~${dist} km • ${duration} min`;
+                }
+            } catch (error) {
+                console.error('City route search error:', error);
+                if (summaryEl) {
+                    summaryEl.textContent = `Unable to fetch city route: ${error.message || 'Unknown error'}`;
+                }
+            } finally {
+                button.disabled = false;
+                button.textContent = originalLabel;
+            }
+        }
+
+        function renderCityRoute(data) {
+            if (!map || !data) return;
+            clearCityRouteLayer();
+            const coordinates = data.route?.coordinates || [];
+            if (coordinates.length > 1 && map && typeof map.addSource === 'function') {
+                // Add source if doesn't exist, otherwise update
+                if (!map.getSource(cityRouteSourceId)) {
+                    map.addSource(cityRouteSourceId, {
+                        type: 'geojson',
+                        data: {
+                            type: 'Feature',
+                            geometry: {
+                                type: 'LineString',
+                                coordinates
+                            }
+                        }
+                    });
+                } else {
+                    map.getSource(cityRouteSourceId).setData({
+                        type: 'Feature',
+                        geometry: {
+                            type: 'LineString',
+                            coordinates
+                        }
+                    });
+                }
+                
+                // Add layer with better styling
+                if (!map.getLayer(cityRouteLayerId)) {
+                    map.addLayer({
+                        id: cityRouteLayerId,
+                        type: 'line',
+                        source: cityRouteSourceId,
+                        layout: {
+                            'line-join': 'round',
+                            'line-cap': 'round'
+                        },
+                        paint: {
+                            'line-color': '#FF9800',
+                            'line-width': 6,
+                            'line-opacity': 0.85
+                        }
+                    });
+                }
+
+                try {
+                    const bounds = new tt.LngLatBounds();
+                    coordinates.forEach(coord => bounds.extend(coord));
+                    map.fitBounds(bounds, { padding: 80, duration: 1000 });
+                } catch (err) {
+                    console.warn('Unable to fit bounds for route:', err);
+                }
+            } else if (data.bounds && map && typeof map.fitBounds === 'function') {
+                map.fitBounds([
+                    [data.bounds.minLon, data.bounds.minLat],
+                    [data.bounds.maxLon, data.bounds.maxLat]
+                ], { padding: 80, duration: 1000 });
+            }
+        }
+
+        function clearCityRouteLayer() {
+            if (!map || typeof map.getLayer !== 'function') return;
+            if (map.getLayer(cityRouteLayerId)) {
+                map.removeLayer(cityRouteLayerId);
+            }
+            if (map.getSource(cityRouteSourceId)) {
+                map.removeSource(cityRouteSourceId);
+            }
+        }
+
+        function resetCityRouteView() {
+            if (!cityRouteActive) return;
+            cityRouteActive = false;
+            clearCityRouteLayer();
+            const summaryEl = document.getElementById('cityRouteSummary');
+            if (summaryEl) summaryEl.textContent = '';
+        }
+
+        let routeLayer = null;
+        let routeMarkers = [];
+
+        function panToStation(lat, lng, stationId) {
+            try {
+                map.flyTo({
+                    center: [lng, lat],
+                    zoom: 15,
+                    duration: 800
+                });
+                
+                // Try to open popup for the marker if we have it in current stations
+                const s = (stations || []).find(x => (x._id || x.id) === stationId);
+                if (s && s.marker) {
+                    s.marker.togglePopup();
+                }
+            } catch (e) {
+                console.warn('Failed to pan to station:', e);
+            }
+        }
+
+        async function getDirections(stationLat, stationLng, stationName) {
+            if (!currentUserLocation || !currentUserLocation.lat || !currentUserLocation.lng) {
+                alert('Please enable location services or use "Use Current Location" button first.');
+                return;
+            }
+
+            try {
+                // Show loading indicator
+                const loadingMsg = document.createElement('div');
+                loadingMsg.id = 'routeLoading';
+                loadingMsg.style.cssText = 'position: fixed; top: 20px; right: 20px; background: #2196F3; color: white; padding: 15px 20px; border-radius: 8px; z-index: 10000; box-shadow: 0 4px 6px rgba(0,0,0,0.2);';
+                loadingMsg.textContent = 'Calculating route...';
+                document.body.appendChild(loadingMsg);
+
+                // Clear previous route
+                clearRoute();
+
+                // Call TomTom Routing API via backend
+                const routeUrl = `${window.location.origin}/api/tomtom/route?` +
+                    `from=${currentUserLocation.lat},${currentUserLocation.lng}&` +
+                    `to=${stationLat},${stationLng}`;
+
+                const response = await fetch(routeUrl);
+                if (!response.ok) {
+                    throw new Error('Failed to get route');
+                }
+
+                const routeData = await response.json();
+                
+                if (routeData.routes && routeData.routes.length > 0) {
+                    const route = routeData.routes[0];
+                    const leg = route.legs && route.legs[0] ? route.legs[0] : null;
+                    
+                    // Draw route on map
+                    drawRoute(route);
+                    
+                    // Show route info
+                    let distance = 'N/A';
+                    let duration = 'N/A';
+                    
+                    if (leg && leg.summary) {
+                        distance = (leg.summary.lengthInMeters / 1000).toFixed(1);
+                        duration = Math.round(leg.summary.travelTimeInSeconds / 60);
+                    } else if (route.summary) {
+                        distance = (route.summary.lengthInMeters / 1000).toFixed(1);
+                        duration = Math.round(route.summary.travelTimeInSeconds / 60);
+                    }
+                    
+                    loadingMsg.innerHTML = `
+                        <div style="font-weight: bold; margin-bottom: 5px;">Route to ${stationName}</div>
+                        <div>Distance: ${distance} km</div>
+                        <div>Duration: ${duration} min</div>
+                        <button onclick="clearRoute(); this.parentElement.remove();" style="margin-top: 10px; padding: 5px 10px; background: white; color: #2196F3; border: none; border-radius: 4px; cursor: pointer;">Close</button>
+                    `;
+                    loadingMsg.id = 'routeInfo';
+                    
+                    // Fit map to show entire route
+                    if (route.boundingBox) {
+                        const bbox = route.boundingBox;
+                        const sw = bbox.bottomRightPoint || bbox.southWest || bbox.bottomRight;
+                        const ne = bbox.topLeftPoint || bbox.northEast || bbox.topLeft;
+                        
+                        if (sw && ne) {
+                            map.fitBounds([
+                                [sw.longitude || sw.lon, sw.latitude || sw.lat],
+                                [ne.longitude || ne.lon, ne.latitude || ne.lat]
+                            ], {
+                                padding: 50,
+                                duration: 1000
+                            });
+                        }
+                    }
+                } else {
+                    throw new Error('No route found');
+                }
+            } catch (error) {
+                console.error('Error getting directions:', error);
+                alert('Failed to get directions. Please try again.');
+                const loadingMsg = document.getElementById('routeLoading');
+                if (loadingMsg) loadingMsg.remove();
+            }
+        }
+
+        function openExternalNavigation(stationLat, stationLng) {
+            const destination = `${stationLat},${stationLng}`;
+            let mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}&travelmode=driving`;
+            if (currentUserLocation && currentUserLocation.lat && currentUserLocation.lng) {
+                const origin = `${currentUserLocation.lat},${currentUserLocation.lng}`;
+                mapsUrl += `&origin=${encodeURIComponent(origin)}`;
+            }
+            window.open(mapsUrl, '_blank', 'noopener');
+        }
+
+        function drawRoute(route) {
+            if (!map) return;
+
+            // Get points from the route - TomTom API structure
+            const points = [];
+            
+            if (route.legs && route.legs.length > 0) {
+                route.legs.forEach(leg => {
+                    if (leg.points && leg.points.length > 0) {
+                        leg.points.forEach(point => {
+                            const lng = point.longitude || point.lon || point[0];
+                            const lat = point.latitude || point.lat || point[1];
+                            if (lng && lat) {
+                                points.push([lng, lat]);
+                            }
+                        });
+                    }
+                });
+            } else if (route.sections && route.sections.length > 0) {
+                // Alternative format: sections
+                route.sections.forEach(section => {
+                    if (section.points && section.points.length > 0) {
+                        section.points.forEach(point => {
+                            const lng = point.longitude || point.lon || point[0];
+                            const lat = point.latitude || point.lat || point[1];
+                            if (lng && lat) {
+                                points.push([lng, lat]);
+                            }
+                        });
+                    }
+                });
+            }
+
+            if (points.length === 0) {
+                console.warn('No route points found');
+                return;
+            }
+
+            // Create route source and layer
+            if (map.getSource('route')) {
+                map.getSource('route').setData({
+                    type: 'Feature',
+                    geometry: {
+                        type: 'LineString',
+                        coordinates: points
+                    }
+                });
+            } else {
+                map.addSource('route', {
+                    type: 'geojson',
+                    data: {
+                        type: 'Feature',
+                        geometry: {
+                            type: 'LineString',
+                            coordinates: points
+                        }
+                    }
+                });
+
+                map.addLayer({
+                    id: 'route',
+                    type: 'line',
+                    source: 'route',
+                    layout: {
+                        'line-join': 'round',
+                        'line-cap': 'round'
+                    },
+                    paint: {
+                        'line-color': '#2196F3',
+                        'line-width': 4,
+                        'line-opacity': 0.8
+                    }
+                });
+            }
+
+            // Add start and end markers
+            if (points.length > 0) {
+                // Start marker (user location)
+                const startMarker = new tt.Marker({ color: '#4CAF50' })
+                    .setLngLat(points[0])
+                    .addTo(map);
+                routeMarkers.push(startMarker);
+
+                // End marker (station)
+                const endMarker = new tt.Marker({ color: '#F44336' })
+                    .setLngLat(points[points.length - 1])
+                    .addTo(map);
+                routeMarkers.push(endMarker);
+            }
+        }
+
+        function clearRoute() {
+            // Remove route layer
+            if (map.getLayer('route')) {
+                map.removeLayer('route');
+            }
+            if (map.getSource('route')) {
+                map.removeSource('route');
+            }
+
+            // Remove route markers
+            routeMarkers.forEach(marker => marker.remove());
+            routeMarkers = [];
+
+            // Remove route info
+            const routeInfo = document.getElementById('routeInfo');
+            if (routeInfo) routeInfo.remove();
         }
 
         function createStationCard(station, userLocation) {
             const card = document.createElement('div');
             card.className = 'station-card';
+            card.setAttribute('data-station-id', station._id || station.id);
             
             // Calculate distance in kilometers
-            const distance = calculateDistance(
+            const distance = station.distance || calculateDistance(
                 userLocation.lat,
                 userLocation.lng,
                 station.latitude,
                 station.longitude
             );
             
-            const availability = (station.availablePorts / station.totalPorts * 100).toFixed(0);
+            const connectors = station.connectors || [];
+            const connectorTypes = [...new Set(connectors.map(c => c.type || c.connectorStandard || 'Unknown').filter(Boolean))];
+            const hasFastCharging = connectors.some(c => {
+                const power = parseFloat(c.power) || 0;
+                return power >= 50;
+            });
+            const amenities = Array.isArray(station.amenities) ? station.amenities : [];
             
+            // Determine availability status and color
+            let statusText = 'Unknown';
+            let statusColor = '#gray';
+            let availabilityPercent = 0;
+            
+            if (station.availablePorts !== null && station.totalPorts !== null && station.totalPorts > 0) {
+                availabilityPercent = (station.availablePorts / station.totalPorts * 100).toFixed(0);
+                if (station.availablePorts === 0) {
+                    statusText = 'All Slots Occupied';
+                    statusColor = '#F44336';
+                } else if (station.availablePorts < station.totalPorts * 0.3) {
+                    statusText = 'Limited Slots';
+                    statusColor = '#FFC107';
+                } else {
+                    statusText = 'Slots Available';
+                    statusColor = '#4CAF50';
+                }
+            }
+            
+            // Add hover effects to sync with map marker
+            card.addEventListener('mouseenter', () => {
+                if (station.marker) {
+                    const element = station.marker.getElement();
+                    element.style.transform = 'scale(1.3)';
+                    element.style.zIndex = '1000';
+                }
+                card.style.backgroundColor = '#F0F8FF';
+            });
+            card.addEventListener('mouseleave', () => {
+                if (station.marker) {
+                    const element = station.marker.getElement();
+                    element.style.transform = 'scale(1)';
+                    element.style.zIndex = 'auto';
+                }
+                card.style.backgroundColor = '';
+            });
+            
+            const safeStationName = (station.name || 'EV Charging Station').replace(/'/g, "\\'");
             card.innerHTML = `
                 <div class="station-header">
-                    <h3>${station.name}</h3>
+                    <h3>${station.name || 'EV Charging Station'}</h3>
                     <span class="distance">${distance.toFixed(1)} km away</span>
                 </div>
                 <div class="station-details">
-                    <p><i class="fas fa-map-marker-alt"></i> ${station.location}</p>
-                    <p><i class="fas fa-bolt"></i> Power: ${station.powerOutput}</p>
-                    <p><i class="fas fa-rupee-sign"></i> Price: ₹${station.pricePerKWh}/kWh</p>
-                    <div class="availability-bar">
-                        <div class="availability-fill" style="width: ${availability}%"></div>
-                        <span>${station.availablePorts}/${station.totalPorts} ports available</span>
+                    <p><i class="fas fa-map-marker-alt"></i> ${station.location || 'Unknown Location'}</p>
+                    ${station.address ? `<p style="font-size: 0.9em; color: #666; margin-left: 20px;">${station.address.street || ''} ${station.address.city || ''} ${station.address.postalCode || ''}</p>` : ''}
+                    <div style="display: flex; align-items: center; gap: 8px; margin: 8px 0;">
+                        <span style="padding: 4px 12px; background: ${statusColor}; color: white; border-radius: 12px; font-size: 0.85em; font-weight: 600;">${statusText}</span>
+                        ${hasFastCharging ? '<span style="padding: 4px 12px; background: #FF9800; color: white; border-radius: 12px; font-size: 0.85em;">⚡ Fast Charging</span>' : ''}
                     </div>
-                    <div class="station-amenities">
-                        ${(station.amenities || []).map(amenity => `<span class="amenity-tag">${amenity}</span>`).join('')}
+                    ${station.availablePorts !== null && station.totalPorts !== null ? `
+                        <div class="availability-bar" style="margin: 8px 0;">
+                            <div class="availability-fill" style="width: ${availabilityPercent}%; background: ${statusColor};"></div>
+                            <span style="padding: 4px 8px;">${station.availablePorts}/${station.totalPorts} ports available</span>
                     </div>
-                    <div class="station-rating">
-                        <span class="stars">${'★'.repeat(Math.floor(station.rating || 0))}${'☆'.repeat(5-Math.floor(station.rating || 0))}</span>
-                        <span class="rating-value">${station.rating || 0}</span>
-                        <span class="reviews">(${station.reviews || 0} reviews)</span>
+                    ` : ''}
+                    ${connectors.length > 0 ? `
+                        <div style="margin: 12px 0;">
+                            <strong style="color: #4CAF50; font-size: 0.9em;">Connector Types:</strong>
+                            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">
+                                ${connectorTypes.map(type => `<span class="amenity-tag">${type}</span>`).join('')}
                     </div>
+                            <div style="margin-top: 8px; font-size: 0.85em; color: #666;">
+                                ${connectors.filter(c => c.status === 'available' || c.status === 'free').length} free, 
+                                ${connectors.filter(c => c.status === 'occupied' || c.status === 'busy').length} busy
                 </div>
-                <button class="book-button" onclick="bookStation('${station._id}')">Book Now</button>
+                        </div>
+                    ` : ''}
+                    ${amenities.length > 0 ? `
+                        <div style="margin: 12px 0;">
+                            <strong style="color: #1B5E20; font-size: 0.9em;">Amenities:</strong>
+                            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">
+                                ${amenities.slice(0, 5).map(item => `<span class="amenity-tag" style="background:#E8F5E9;color:#1B5E20;">${item}</span>`).join('')}
+                                ${amenities.length > 5 ? `<span class="amenity-tag">+${amenities.length - 5} more</span>` : ''}
+                            </div>
+                        </div>
+                    ` : ''}
+                    ${station.lastUpdated ? `
+                        <div style="font-size: 0.85em; color: #999; margin-top: 8px;">
+                            Updated: ${new Date(station.lastUpdated).toLocaleTimeString()}
+                        </div>
+                    ` : ''}
+                </div>
+                <div style="display:flex;gap:8px;margin-top:12px;">
+                    <button class="book-button" onclick="showBookingCalendar('${station._id || station.id}')">Book Now</button>
+                    <button class="btn btn-outline" style="flex:1;" onclick="panToStation(${station.latitude}, ${station.longitude}, '${station._id || station.id}')">View on Map</button>
+                    <button class="btn btn-outline" style="flex:1; background: #2196F3; color: white;" onclick="getDirections(${station.latitude}, ${station.longitude}, '${safeStationName}')">Route Preview</button>
+                    <button class="btn btn-outline" style="flex:1;" onclick="openExternalNavigation(${station.latitude}, ${station.longitude})">Google Maps</button>
+                </div>
             `;
             
             return card;
+        }
+
+        function updateStationCards(stationsArray = [], userLocation = currentUserLocation, options = {}) {
+            const listEl = document.getElementById('stationsList');
+            if (!listEl) return;
+
+            if (!Array.isArray(stationsArray) || stationsArray.length === 0) {
+                const radius = options.radius || document.getElementById('radiusSlider')?.value || currentRadius || 50;
+                listEl.innerHTML = `
+                    <div class="no-stations">
+                        <p>No stations found within ${radius}km of the selected location.</p>
+                        <p>Try increasing the search radius or choose a different area.</p>
+                    </div>
+                `;
+                clearMapMarkers();
+                return;
+            }
+
+            listEl.innerHTML = '';
+            stationsArray.forEach(station => {
+                const card = createStationCard(station, userLocation || currentUserLocation || { lat: station.latitude, lng: station.longitude });
+                listEl.appendChild(card);
+            });
         }
 
         function calculateDistance(lat1, lon1, lat2, lon2) {
@@ -1091,6 +2001,88 @@
             document.getElementById('map').appendChild(errorDiv);
             setTimeout(() => errorDiv.remove(), 5000);
         }
+
+        // Replace auth buttons with user menu when logged in
+        window.addEventListener('DOMContentLoaded', async () => {
+            const token = localStorage.getItem('token');
+            const authButtons = document.getElementById('authButtons');
+            if (!authButtons) return;
+            if (!token) return;
+
+            const localUser = (() => {
+                try { return JSON.parse(localStorage.getItem('user') || 'null'); } catch { return null; }
+            })();
+
+        // Use Current Location button behavior
+        (function() {
+            const btn = document.getElementById('useCurrentBtn');
+            if (!btn) return;
+            btn.addEventListener('click', async () => {
+                lastSearchWasManual = false;
+                const prevText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Locating...';
+                await autoLocateUser({ userInitiated: true, resetRadius: true });
+                btn.disabled = false;
+                btn.textContent = prevText;
+            });
+        })();
+
+            const renderMenu = (displayName) => {
+                const userName = displayName && displayName.trim() ? displayName : 'Account';
+                authButtons.innerHTML = `
+                    <div class="user-menu" style="position:relative;">
+                        <button id="userMenuBtn" class="btn btn-outline" style="display:flex;align-items:center;gap:8px;">
+                            <span style="width:28px;height:28px;border-radius:50%;background:#4CAF50;color:#fff;display:inline-flex;align-items:center;justify-content:center;">${userName.charAt(0).toUpperCase()}</span>
+                            <span>${userName}</span>
+                        </button>
+                        <div id="userDropdown" style="display:none;position:absolute;right:0;top:48px;background:#fff;border:1px solid #eee;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.12);min-width:180px;z-index:1000;">
+                            <a href="UserProfile.html" style="display:block;padding:10px 14px;color:#333;text-decoration:none;">Profile</a>
+                            <a href="#" id="logoutLink" style="display:block;padding:10px 14px;color:#333;text-decoration:none;">Logout</a>
+                        </div>
+                    </div>
+                `;
+                const btn = document.getElementById('userMenuBtn');
+                const dd = document.getElementById('userDropdown');
+                const logout = document.getElementById('logoutLink');
+                if (btn && dd) {
+                    btn.addEventListener('click', () => {
+                        dd.style.display = dd.style.display === 'none' ? 'block' : 'none';
+                    });
+                    document.addEventListener('click', (e) => {
+                        if (!btn.contains(e.target) && !dd.contains(e.target)) {
+                            dd.style.display = 'none';
+                        }
+                    });
+                }
+                if (logout) {
+                    logout.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        localStorage.removeItem('token');
+                        localStorage.removeItem('user');
+                        window.location.href = 'Login.html';
+                    });
+                }
+            };
+
+            // Prefer local user (set at login) to render instantly
+            if (localUser && localUser.name) {
+                renderMenu(localUser.name);
+                return;
+            }
+
+            // Fallback: fetch profile
+            try {
+                const res = await fetch(`${window.location.origin}/profile`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error('Unauthorized');
+                const data = await res.json();
+                renderMenu((data && data.user && data.user.name) ? data.user.name : 'Account');
+            } catch (err) {
+                console.warn('Auth check failed:', err.message);
+            }
+        });
 
         function clearAllMarkers() {
             // Remove all station markers
@@ -1170,7 +2162,7 @@
             }
         
             try {
-                const response = await fetch('http://localhost:3000/bookings', {
+                const response = await fetch('http://localhost:3001/bookings', {
                     method: 'POST',
                     headers: {
                             'Content-Type': 'application/json',
@@ -1198,24 +2190,50 @@
             }
         }
 
-        function selectDate(date) {
-            selectedDate = date;
-            const stationId = document.getElementById('bookingCalendar').dataset.stationId;
+        function generateTimeSlots(forDate) {
             const timeSlots = document.getElementById('timeSlots');
             const slots = [];
-            
-            for (let hour = 8; hour < 20; hour++) {
+            const now = new Date();
+            const isToday = forDate.toDateString() === now.toDateString();
+            for (let hour = 6; hour <= 22; hour++) {
                 const startTime = `${hour.toString().padStart(2, '0')}:00`;
                 const endTime = `${(hour + 1).toString().padStart(2, '0')}:00`;
-                slots.push(`
-                    <div class="time-slot" onclick="selectTimeSlot('${startTime} - ${endTime}')">
-                        ${startTime} - ${endTime}
-                    </div>
-                `);
+                const slotDate = new Date(forDate);
+                slotDate.setHours(hour, 0, 0, 0);
+                const disabled = isToday && slotDate <= now;
+                slots.push(`<div class="time-slot ${disabled ? 'disabled' : ''}" ${disabled ? '' : `onclick=\"selectTimeSlot('${startTime} - ${endTime}')\"`}>${startTime} - ${endTime}</div>`);
             }
-            
             timeSlots.innerHTML = slots.join('');
             document.getElementById('confirmBookingBtn').disabled = true;
+        }
+
+        function onDateChange(e) {
+            const val = e.target.value;
+            if (!val) return;
+            selectedDate = new Date(val + 'T00:00:00');
+            updateSelectionHint();
+            generateTimeSlots(selectedDate);
+        }
+
+        function quickPickDate(which) {
+            const dp = document.getElementById('datePicker');
+            const base = new Date();
+            if (which === 'tomorrow') base.setDate(base.getDate() + 1);
+            if (which === 'next') base.setDate(base.getDate() + 2);
+            const y = base.getFullYear();
+            const m = String(base.getMonth() + 1).padStart(2, '0');
+            const d = String(base.getDate()).padStart(2, '0');
+            dp.value = `${y}-${m}-${d}`;
+            document.getElementById('chipToday').classList.toggle('active', which === 'today');
+            document.getElementById('chipTomorrow').classList.toggle('active', which === 'tomorrow');
+            selectedDate = new Date(`${dp.value}T00:00:00`);
+            updateSelectionHint();
+            generateTimeSlots(selectedDate);
+        }
+
+        function updateSelectionHint() {
+            const hint = document.getElementById('selectionHint');
+            hint.textContent = selectedDate ? selectedDate.toDateString() + (selectedTimeSlot ? ` • ${selectedTimeSlot}` : '') : '';
         }
 
         function selectTimeSlot(timeSlot) {
@@ -1227,7 +2245,10 @@
             // Add selected class to clicked time slot
             event.target.classList.add('selected');
             document.getElementById('confirmBookingBtn').disabled = false;
+            updateSelectionHint();
         }
+
+        // Manual time inputs removed to avoid double prompts
 
         async function confirmBooking() {
             if (!selectedDate || !selectedTimeSlot) {
@@ -1245,7 +2266,44 @@
                     return;
                 }
 
-                const response = await fetch('http://localhost:3000/bookings', {
+                // Build ISO datetimes to avoid server parsing issues
+                const base = new Date(selectedDate);
+                const startISO = new Date(base);
+                const [sh, sm] = startTime.split(':');
+                startISO.setHours(parseInt(sh), parseInt(sm), 0, 0);
+                const endISO = new Date(base);
+                const [eh, em] = endTime.split(':');
+                endISO.setHours(parseInt(eh), parseInt(em), 0, 0);
+
+                // Find station data from the stations array
+                console.log('[Booking] Looking for station:', stationId);
+                console.log('[Booking] Available stations:', stations.map(s => ({ id: s.id, _id: s._id, name: s.name })));
+                
+                const station = stations.find(s => s.id === stationId || s._id === stationId || s.tomtomId === stationId);
+                
+                if (!station) {
+                    console.error('[Booking] Station not found in array. StationId:', stationId);
+                    alert('Station not found. Please try selecting the station again.');
+                    return;
+                }
+
+                console.log('[Booking] Found station:', station);
+
+                // Prepare station data with fallbacks
+                const stationDataPayload = {
+                    name: station.name || 'EV Charging Station',
+                    location: station.location || station.address?.street || 'Unknown Location',
+                    latitude: station.latitude || station.lat,
+                    longitude: station.longitude || station.lng,
+                    availablePorts: station.availablePorts !== null && station.availablePorts !== undefined ? station.availablePorts : (station.totalPorts || 2),
+                    totalPorts: station.totalPorts || 2,
+                    connectors: station.connectors || station.connectorTypes || [],
+                    address: station.address || {}
+                };
+
+                console.log('[Booking] Sending request with stationData:', stationDataPayload);
+
+                const response = await fetch(`${window.location.origin}/bookings`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1253,22 +2311,28 @@
                     },
                     body: JSON.stringify({
                         stationId,
-                        date: selectedDate,
-                        startTime,
-                        endTime
+                        date: base.toISOString(),
+                        startTime: startISO.toISOString(),
+                        endTime: endISO.toISOString(),
+                        stationData: stationDataPayload
                     })
                 });
 
                 if (!response.ok) {
-                    throw new Error('Booking failed');
+                    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+                    const errorMessage = errorData.error || errorData.message || `Booking failed (${response.status})`;
+                    console.error('Booking error:', errorMessage, errorData);
+                    alert(`Booking failed: ${errorMessage}`);
+                    return;
                 }
 
                 const booking = await response.json();
+                console.log('Booking successful:', booking);
                 closeCalendar();
-                window.location.href = `BookingConfirmation.html?id=${booking.id}`;
+                window.location.href = `BookingConfirmation.html?id=${booking.id}&stationId=${stationId}`;
             } catch (error) {
-                console.error('Error:', error);
-                alert('Failed to book station. Please try again.');
+                console.error('Booking error:', error);
+                alert(`Failed to book station: ${error.message || 'Please try again.'}`);
             }
         }
 
@@ -1285,25 +2349,20 @@
             
             // Store stationId for booking
             document.getElementById('bookingCalendar').dataset.stationId = stationId;
-            
-            // Generate calendar days
-            const calendarGrid = document.getElementById('calendarGrid');
+            // Init date picker constraints and default to Today
+            const dp = document.getElementById('datePicker');
             const today = new Date();
-            const days = [];
-            
-            for (let i = 0; i < 7; i++) {
-                const date = new Date(today);
-                date.setDate(today.getDate() + i);
-                days.push(date);
-            }
-            
-            calendarGrid.innerHTML = days.map(date => `
-                <div class="calendar-day ${isDateAvailable(date) ? 'available' : 'unavailable'}"
-                     onclick="selectDate('${date.toISOString()}')">
-                    ${date.toLocaleDateString('en-US', { weekday: 'short' })}<br>
-                    ${date.getDate()}
-                </div>
-            `).join('');
+            const y = today.getFullYear();
+            const m = String(today.getMonth() + 1).padStart(2, '0');
+            const d = String(today.getDate()).padStart(2, '0');
+            dp.min = `${y}-${m}-${d}`;
+            dp.value = `${y}-${m}-${d}`;
+            dp.onchange = onDateChange;
+            selectedDate = new Date(`${dp.value}T00:00:00`);
+            document.getElementById('chipToday').classList.add('active');
+            document.getElementById('chipTomorrow').classList.remove('active');
+            updateSelectionHint();
+            generateTimeSlots(selectedDate);
         }
 
         function isDateAvailable(date) {
@@ -1312,12 +2371,16 @@
         }
 
         // Add search filters functionality
-        document.querySelector('.search-container button').addEventListener('click', () => {
-            const powerFilter = document.getElementById('powerFilter').value;
-            const priceFilter = document.getElementById('priceFilter').value;
-            const availabilityFilter = document.getElementById('availabilityFilter').value;
-            
-            // Filter stations based on selected criteria
+        const filterButton = document.getElementById('searchBtn');
+        if (filterButton) {
+            filterButton.addEventListener('click', () => {
+                const powerFilterEl = document.getElementById('powerFilter');
+                const priceFilterEl = document.getElementById('priceFilter');
+                const availabilityFilterEl = document.getElementById('availabilityFilter');
+                const powerFilter = powerFilterEl ? powerFilterEl.value : '';
+                const priceFilter = priceFilterEl ? priceFilterEl.value : '';
+                const availabilityFilter = availabilityFilterEl ? availabilityFilterEl.value : '';
+                
             const filteredStations = stations.filter(station => {
                 if (powerFilter && station.powerOutput < powerFilter) return false;
                 if (priceFilter && station.pricePerKWh > priceFilter) return false;
@@ -1328,6 +2391,15 @@
             
             updateStationCards(filteredStations);
         });
+        }
+
+        const cityRouteBtn = document.getElementById('cityRouteBtn');
+        if (cityRouteBtn) {
+            cityRouteBtn.addEventListener('click', (event) => {
+                event.preventDefault();
+                handleCityRouteSearch();
+            });
+        }
 
         // Add a button to clear markers
         document.querySelector('.search-container').insertAdjacentHTML('beforeend', `
@@ -1336,8 +2408,73 @@
             </button>
         `);
 
-        // Initialize the application
+        // Wait for TomTom SDK to load before initializing map
+        function waitForTomTomSDK(callback, maxAttempts = 10) {
+            if (typeof tt !== 'undefined' && typeof tt.map === 'function') {
+                console.log('TomTom Maps SDK detected:', {
+                    version: tt.version || 'unknown',
+                    mapFunction: typeof tt.map,
+                    markerFunction: typeof tt.Marker
+                });
+                
+                // Set product info (required by TomTom)
+                if (typeof tt.setProductInfo === 'function') {
+                    tt.setProductInfo('EV Charge App', '1.0');
+                    console.log('Product info set for TomTom SDK');
+                }
+                
+                callback();
+            } else if (maxAttempts > 0) {
+                console.log(`Waiting for TomTom SDK... (${maxAttempts} attempts remaining)`);
+                setTimeout(() => waitForTomTomSDK(callback, maxAttempts - 1), 500);
+            } else {
+                console.error('TomTom Maps SDK failed to load after 10 attempts');
+                console.error('Available globals:', Object.keys(window).filter(k => k.toLowerCase().includes('tom')));
+                document.getElementById('map').innerHTML = `
+                    <div style="padding: 20px; text-align: center; color: #F44336;">
+                        <h3>TomTom Maps SDK Failed to Load</h3>
+                        <p>Please check:</p>
+                        <ul style="text-align: left; display: inline-block;">
+                            <li>Internet connection</li>
+                            <li>CDN accessibility (api.tomtom.com)</li>
+                            <li>Browser console for network errors</li>
+                        </ul>
+                        <button onclick="location.reload()" style="margin-top: 10px; padding: 8px 16px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">Reload Page</button>
+                    </div>
+                `;
+            }
+        }
+
+        // Test API key by loading a map tile
+        function testTomTomAPIKey() {
+            const testTileUrl = `https://api.tomtom.com/map/1/tile/basic/main/0/0/0.png?view=Unified&key=${TOMTOM_API_KEY}`;
+            const img = new Image();
+            img.onload = () => {
+                console.log('✅ TomTom API key is valid - test tile loaded successfully');
+            };
+            img.onerror = () => {
+                console.warn('⚠️ TomTom API key test failed - tile did not load. Check API key permissions.');
+            };
+            img.src = testTileUrl;
+        }
+
+        // Initialize the application after SDK loads
+        waitForTomTomSDK(() => {
+            console.log('TomTom Maps SDK loaded, initializing map...');
+            console.log('API Key:', TOMTOM_API_KEY ? 'Present' : 'Missing');
+            
+            // Test API key
+            testTomTomAPIKey();
+            
         initMap();
+
+        // On the user's first interaction (any click/tap), re-request live location so the browser shows its permission prompt
+        const requestOnInteraction = async () => {
+            document.removeEventListener('click', requestOnInteraction, { once: true });
+            await autoLocateUser({ userInitiated: true, resetRadius: true });
+        };
+        document.addEventListener('click', requestOnInteraction, { once: true });
+        });
 
         // Add this function to get user's location
         function getUserLocation() {
@@ -1366,49 +2503,6 @@
             } else {
                 alert('Geolocation is not supported by your browser. Please enter your location manually.');
             }
-        }
-
-        // Add this function to create station cards
-        function createStationCard(station, userLocation) {
-            const card = document.createElement('div');
-            card.className = 'station-card';
-            
-            // Calculate distance in kilometers
-            const distance = calculateDistance(
-                userLocation.lat,
-                userLocation.lng,
-                station.latitude,
-                station.longitude
-            );
-            
-            const availability = (station.availablePorts / station.totalPorts * 100).toFixed(0);
-            
-            card.innerHTML = `
-                <div class="station-header">
-                    <h3>${station.name}</h3>
-                    <span class="distance">${distance.toFixed(1)} km away</span>
-                </div>
-                <div class="station-details">
-                    <p><i class="fas fa-map-marker-alt"></i> ${station.location}</p>
-                    <p><i class="fas fa-bolt"></i> Power: ${station.powerOutput}</p>
-                    <p><i class="fas fa-rupee-sign"></i> Price: ₹${station.pricePerKWh}/kWh</p>
-                    <div class="availability-bar">
-                        <div class="availability-fill" style="width: ${availability}%"></div>
-                        <span>${station.availablePorts}/${station.totalPorts} ports available</span>
-                    </div>
-                    <div class="station-amenities">
-                        ${(station.amenities || []).map(amenity => `<span class="amenity-tag">${amenity}</span>`).join('')}
-                    </div>
-                    <div class="station-rating">
-                        <span class="stars">${'★'.repeat(Math.floor(station.rating || 0))}${'☆'.repeat(5-Math.floor(station.rating || 0))}</span>
-                        <span class="rating-value">${station.rating || 0}</span>
-                        <span class="reviews">(${station.reviews || 0} reviews)</span>
-                    </div>
-                </div>
-                <button class="book-button" onclick="bookStation('${station._id}')">Book Now</button>
-            `;
-            
-            return card;
         }
 
         // Add this function to calculate distance between two points
@@ -1546,10 +2640,71 @@
         `;
         document.head.appendChild(style);
 
-        // Call getUserLocation when the page loads
-        window.addEventListener('load', () => {
-            getUserLocation();
-        });
+        // Do not call getUserLocation automatically on load to avoid duplicate prompts.
+        // Location will be requested on first user interaction (click) via the requestOnInteraction handler.
+
+        // Trigger search on Enter in location input and auto-search on typing with debounce
+        (function() {
+            const searchInput = document.querySelector('.search-input');
+            const searchBtn = document.getElementById('searchBtn');
+            if (!searchInput || !searchBtn) return;
+            let debounceId;
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    searchBtn.click();
+                }
+            });
+            searchInput.addEventListener('input', () => {
+                clearTimeout(debounceId);
+                debounceId = setTimeout(() => {
+                    if (searchInput.value.trim().length >= 3) {
+                        searchBtn.click();
+                    }
+                }, 600);
+            });
+        })();
+
+        // One-click booking: next 1-hour slot from nearest 15 minutes
+        async function quickBook(stationId) {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = 'Login.html';
+                return;
+            }
+            try {
+                const now = new Date();
+                const start = new Date(now);
+                const minutes = start.getMinutes();
+                const rounded = Math.ceil(minutes / 15) * 15;
+                start.setMinutes(rounded, 0, 0);
+                const end = new Date(start);
+                end.setHours(start.getHours() + 1);
+
+                const response = await fetch(`${window.location.origin}/bookings`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        stationId,
+                        date: start.toISOString(),
+                        startTime: start.toISOString(),
+                        endTime: end.toISOString()
+                    })
+                });
+                if (!response.ok) {
+                    const t = await response.text();
+                    throw new Error(`HTTP ${response.status} ${t.substring(0,120)}...`);
+                }
+                const booking = await response.json();
+                window.location.href = `BookingConfirmation.html?id=${booking.id}&stationId=${stationId}`;
+            } catch (e) {
+                alert('Failed to book station. Please try again.');
+                console.error(e);
+            }
+        }
     </script>
 </body>
 </html>

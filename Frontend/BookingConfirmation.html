@@ -6,6 +6,7 @@
     <title>Booking Confirmation - EV Charging Stations</title>
     <link rel="stylesheet" href="styles.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="https://api.tomtom.com/maps-sdk-for-web/cdn/6.x/6.25.0/maps/maps.css" />
     <style>
         :root {
             --primary-color: #4CAF50;      /* Base green */
@@ -171,6 +172,49 @@
             box-shadow: var(--shadow);
         }
 
+        .route-container {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: var(--background-color);
+            border-radius: 10px;
+        }
+
+        #routeMap {
+            width: 100%;
+            height: 300px;
+            border-radius: 8px;
+            box-shadow: inset 0 0 6px rgba(0,0,0,0.08);
+            margin-top: 1rem;
+        }
+
+        .route-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .route-actions button {
+            flex: 1;
+            min-width: 140px;
+            padding: 0.6rem 1rem;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .route-actions .primary {
+            background: #2196F3;
+            color: white;
+        }
+
+        .route-actions .outline {
+            background: transparent;
+            border: 2px solid #2196F3;
+            color: #2196F3;
+        }
+
         @media (max-width: 768px) {
             .confirmation-container {
                 margin: 80px 1rem 2rem;
@@ -231,12 +275,29 @@
             <a href="/User.html" class="btn btn-primary">Back to Map</a>
             <a href="/UserProfile.html" class="btn btn-outline">View in Profile</a>
         </div>
+
+        <div class="route-container" id="routeSection" style="display:none;">
+            <h3>Navigate to Station</h3>
+            <p id="routeStatus" style="color: var(--light-text); font-size: 0.9rem;">Fetching your location...</p>
+            <p id="trafficSummary" style="color:#ff7043; font-size:0.9rem; margin-top:0.4rem; display:none;"></p>
+            <div class="route-actions">
+                <button class="primary" id="previewRouteBtn" disabled>Preview Route</button>
+                <button class="outline" id="externalNavBtn" disabled>Open in Google Maps</button>
+            </div>
+            <div id="routeMap"></div>
+        </div>
     </div>
 
     <script>
         // Get booking details from URL parameters
         const urlParams = new URLSearchParams(window.location.search);
         const bookingId = urlParams.get('id');
+        const stationIdFromUrl = urlParams.get('stationId');
+        const TOMTOM_API_KEY = 'Zssp7sybB4kOZd5Anwp8PufjQPT3ptYX';
+        let routeMap;
+        let routeMarkers = [];
+        let currentUserLocation = null;
+        let bookingStation = null;
 
         async function loadBookingDetails() {
             try {
@@ -246,7 +307,7 @@
                     return;
                 }
 
-                const response = await fetch(`http://localhost:3000/bookings/${bookingId}`, {
+                const response = await fetch(`${window.location.origin}/bookings/${bookingId}`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -270,14 +331,187 @@
                 document.getElementById('qrCode').src = 
                     `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${bookingId}`;
 
+                // Fetch station details for amenities/coords
+                if (stationIdFromUrl) {
+                    try {
+                        const staResp = await fetch(`${window.location.origin}/stations/${stationIdFromUrl}`);
+                        if (staResp.ok) {
+                            const sta = await staResp.json();
+                            bookingStation = sta;
+                            document.getElementById('routeSection').style.display = 'block';
+                            document.getElementById('externalNavBtn').disabled = false;
+                            document.getElementById('externalNavBtn').addEventListener('click', () => openExternalNavigation(sta.latitude, sta.longitude));
+                            obtainUserLocation();
+                            document.getElementById('previewRouteBtn').addEventListener('click', () => previewRoute());
+                            // Amenities
+                            if (Array.isArray(sta.amenities) && sta.amenities.length) {
+                               const amenDiv = document.createElement('div');
+                               amenDiv.className = 'detail-card';
+                               amenDiv.innerHTML = `<h3>Station Amenities</h3><div style="display:flex;flex-wrap:wrap;gap:6px;">`
+                                   + sta.amenities.map(a=>`<span style='background:#e8f5e9;color:#2e7d32;padding:3px 10px;border-radius:12px;'>${a}</span>`).join(' ')
+                                   + '</div>';
+                               document.querySelector('.booking-details').appendChild(amenDiv);
+                            }
+                        } else {
+                            document.getElementById('routeStatus').textContent = 'Unable to load station location.';
+                        }
+                    } catch {}
+                } else {
+                    document.getElementById('routeStatus').textContent = 'Station information missing.';
+                }
+
             } catch (error) {
                 console.error('Error loading booking details:', error);
                 // Show error message to user
             }
         }
 
+        function obtainUserLocation() {
+            if (!('geolocation' in navigator)) {
+                document.getElementById('routeStatus').textContent = 'Geolocation not supported. Please use Google Maps button.';
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    currentUserLocation = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude
+                    };
+                    document.getElementById('routeStatus').textContent = 'Location acquired. You can preview the route.';
+                    document.getElementById('previewRouteBtn').disabled = false;
+                    initRouteMap();
+                },
+                err => {
+                    console.warn('Geolocation error:', err.message);
+                    document.getElementById('routeStatus').textContent = 'Unable to get your location. You can still open Google Maps.';
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        function initRouteMap() {
+            if (routeMap || typeof tt === 'undefined') return;
+            routeMap = tt.map({
+                key: TOMTOM_API_KEY,
+                container: 'routeMap',
+                center: [bookingStation.longitude, bookingStation.latitude],
+                zoom: 13
+            });
+            routeMap.addControl(new tt.NavigationControl());
+        }
+
+        async function previewRoute() {
+            if (!currentUserLocation || !bookingStation) return;
+            document.getElementById('routeStatus').textContent = 'Calculating route...';
+            clearRouteLayer();
+            document.getElementById('trafficSummary').style.display = 'none';
+            try {
+                const routeUrl = `${window.location.origin}/api/tomtom/route?from=${currentUserLocation.lat},${currentUserLocation.lng}&to=${bookingStation.latitude},${bookingStation.longitude}`;
+                const resp = await fetch(routeUrl);
+                if (!resp.ok) throw new Error('Route API failed');
+                const data = await resp.json();
+                if (!data.routes || !data.routes.length) throw new Error('No route found');
+                const pts = drawRoute(data.routes[0]);
+                if (pts && pts.length) {
+                    const mid = pts[Math.floor(pts.length / 2)];
+                    fetchTrafficData(mid[1], mid[0]);
+                }
+            } catch (err) {
+                console.error('Route preview error:', err);
+                document.getElementById('routeStatus').textContent = 'Unable to fetch route preview. Please use Google Maps.';
+            }
+        }
+
+        function drawRoute(route) {
+            if (!routeMap) initRouteMap();
+            const points = [];
+            const sourcePoints = (route.legs && route.legs[0]?.points) || [];
+            sourcePoints.forEach(pt => {
+                const lng = pt.longitude ?? pt.lon ?? pt[0];
+                const lat = pt.latitude ?? pt.lat ?? pt[1];
+                if (lng && lat) points.push([lng, lat]);
+            });
+            if (!points.length) return;
+
+            if (routeMap.getSource('routeLine')) {
+                routeMap.removeLayer('routeLine');
+                routeMap.removeSource('routeLine');
+            }
+            routeMap.addSource('routeLine', {
+                type: 'geojson',
+                data: {
+                    type: 'Feature',
+                    geometry: { type: 'LineString', coordinates: points }
+                }
+            });
+            routeMap.addLayer({
+                id: 'routeLine',
+                type: 'line',
+                source: 'routeLine',
+                paint: { 'line-color': '#2196F3', 'line-width': 5 }
+            });
+
+            routeMarkers.forEach(m => m.remove());
+            routeMarkers = [];
+            const startMarker = new tt.Marker({ color: '#4CAF50' }).setLngLat([currentUserLocation.lng, currentUserLocation.lat]).addTo(routeMap);
+            const endMarker = new tt.Marker({ color: '#F44336' }).setLngLat([bookingStation.longitude, bookingStation.latitude]).addTo(routeMap);
+            routeMarkers.push(startMarker, endMarker);
+
+            routeMap.fitBounds([points[0], points[points.length - 1]], { padding: 50 });
+            const leg = route.legs && route.legs[0];
+            const distanceKm = leg && leg.summary ? (leg.summary.lengthInMeters / 1000).toFixed(1) : 'N/A';
+            const durationMin = leg && leg.summary ? Math.round(leg.summary.travelTimeInSeconds / 60) : 'N/A';
+            document.getElementById('routeStatus').textContent = `Route ready: ${distanceKm} km, ~${durationMin} min`;
+            return points;
+        }
+
+        function clearRouteLayer() {
+            if (routeMap && routeMap.getLayer('routeLine')) {
+                routeMap.removeLayer('routeLine');
+            }
+            if (routeMap && routeMap.getSource('routeLine')) {
+                routeMap.removeSource('routeLine');
+            }
+            routeMarkers.forEach(m => m.remove());
+            routeMarkers = [];
+        }
+
+        function openExternalNavigation(lat, lng) {
+            const dest = `${lat},${lng}`;
+            let url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=driving`;
+            if (currentUserLocation) {
+                url += `&origin=${currentUserLocation.lat},${currentUserLocation.lng}`;
+            }
+            window.open(url, '_blank', 'noopener');
+        }
+
+        async function fetchTrafficData(lat, lng) {
+            try {
+                const trafficUrl = `https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${lat},${lng}&unit=KMPH&key=${TOMTOM_API_KEY}`;
+                const resp = await fetch(trafficUrl);
+                if (!resp.ok) throw new Error('Traffic API error');
+                const payload = await resp.json();
+                const segment = payload.flowSegmentData;
+                if (!segment) throw new Error('No traffic data');
+                const congestion = segment.currentSpeed / segment.freeFlowSpeed;
+                let condition = 'Moderate traffic';
+                if (congestion >= 0.9) condition = 'Free flowing traffic';
+                else if (congestion <= 0.6) condition = 'Heavy traffic';
+                const summary = `Traffic: ${condition}. Current speed ${segment.currentSpeed} km/h (free flow ${segment.freeFlowSpeed} km/h).`;
+                const trafficEl = document.getElementById('trafficSummary');
+                trafficEl.textContent = summary;
+                trafficEl.style.display = 'block';
+            } catch (error) {
+                console.warn('Traffic data unavailable:', error.message);
+                const trafficEl = document.getElementById('trafficSummary');
+                trafficEl.textContent = 'Traffic data unavailable.';
+                trafficEl.style.display = 'block';
+            }
+        }
+
         // Load booking details when page loads
         window.onload = loadBookingDetails;
     </script>
+    <script src="https://api.tomtom.com/maps-sdk-for-web/cdn/6.x/6.25.0/maps/maps-web.min.js"></script>
 </body>
 </html> 

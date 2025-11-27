@@ -1,5 +1,4 @@
 # EV-WebApp
-
 **EV Charging Station Finder and Slot Booking System** is a web-based application designed to help electric vehicle (EV) owners easily find nearby charging stations and book slots in advance . This system is aimed at improving the EV charging experience, ensuring convenience, accessibility, and reliability for users while promoting the adoption of electric vehicles by reducing charging anxiety.
 
 As the adoption of electric vehicles continues to rise, the need for a streamlined and efficient way to locate, reserve, and pay for charging slots becomes critical. This application addresses that need by offering a simple yet powerful solution.
@@ -28,9 +27,7 @@ As the adoption of electric vehicles continues to rise, the need for a streamlin
 
 1. **Clone the Repository:**
 
-    ```bash
-    git clone https://github.com/kalyansai15/EV-WebApp.git
-    cd EV-WebApp
+    
     ```
 
 2. **Install Backend Dependencies:**

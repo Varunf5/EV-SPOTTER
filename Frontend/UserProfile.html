@@ -5,18 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User Profile - EV Charge</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
     <style>
         :root {
-            --primary-color: #2196F3;
-            --secondary-color: #1976D2;
-            --accent-color: #FFC107;
+            --primary-color: #4CAF50; /* EV green */
+            --secondary-color: #43A047;
+            --accent-color: #81C784;
             --text-color: #333;
             --light-text: #666;
             --background-color: #f5f5f5;
             --card-background: #ffffff;
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            --success-color: #4CAF50;
+            --success-color: #2E7D32;
             --warning-color: #FFC107;
             --error-color: #F44336;
         }
@@ -232,6 +232,7 @@
             border: 2px solid var(--primary-color);
             color: var(--primary-color);
         }
+        .navbar { border-bottom: 3px solid var(--accent-color); }
 
         .btn-danger {
             background-color: var(--error-color);
@@ -300,36 +301,34 @@
                 </div>
                 <div class="car-details">
                     <h3>Car Details</h3>
-                    <div class="profile-info">
+                    <form id="carForm" onsubmit="saveCarDetails(event)" class="profile-info">
+                        <div class="info-item">
+                            <div class="info-label">Car Number</div>
+                            <input name="carNumber" type="text" placeholder="AP09AB1234" style="width:100%;padding:.5rem;border:1px solid #ddd;border-radius:8px;" required>
+                        </div>
                         <div class="info-item">
                             <div class="info-label">Make</div>
-                            <div class="info-value" id="carMake">Loading...</div>
+                            <input name="make" type="text" placeholder="Tata" style="width:100%;padding:.5rem;border:1px solid #ddd;border-radius:8px;">
                         </div>
                         <div class="info-item">
                             <div class="info-label">Model</div>
-                            <div class="info-value" id="carModel">Loading...</div>
+                            <input name="model" type="text" placeholder="Nexon EV" style="width:100%;padding:.5rem;border:1px solid #ddd;border-radius:8px;">
                         </div>
                         <div class="info-item">
                             <div class="info-label">Year</div>
-                            <div class="info-value" id="carYear">Loading...</div>
+                            <input name="year" type="number" placeholder="2024" style="width:100%;padding:.5rem;border:1px solid #ddd;border-radius:8px;">
                         </div>
                         <div class="info-item">
-                            <div class="info-label">Battery Capacity</div>
-                            <div class="info-value" id="carBattery">Loading...</div>
+                            <div class="info-label">Battery Capacity (kWh)</div>
+                            <input name="batteryCapacity" type="number" step="0.1" placeholder="40" style="width:100%;padding:.5rem;border:1px solid #ddd;border-radius:8px;">
                         </div>
-                    </div>
+                        <div class="info-item" style="grid-column:1/-1;margin-top:.5rem;">
+                            <button class="btn btn-primary" type="submit">Save Car Details</button>
+                        </div>
+                    </form>
                 </div>
             </div>
-            <div class="map-container">
-                <div class="map-controls">
-                    <input type="text" id="locationSearch" class="search-box" placeholder="Search location...">
-                    <div class="map-buttons">
-                        <button class="btn btn-outline" onclick="findNearbyStations()">Find Nearby Stations</button>
-                        <button class="btn btn-outline" onclick="getCurrentLocation()">Use Current Location</button>
-                    </div>
-                </div>
-                <div id="map"></div>
-            </div>
+            
         </div>
 
         <div class="booking-history">
@@ -340,139 +339,7 @@
         </div>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        let map;
-        let userMarker;
-        let nearbyStations = [];
-        let geocoder;
-
-        function initMap() {
-            // Initialize map with Vijayawada coordinates
-            map = L.map('map').setView([16.5062, 80.6480], 12);
-
-            // Add OpenStreetMap tiles
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            }).addTo(map);
-
-            // Add user marker
-            const userIcon = L.divIcon({
-                className: 'user-marker',
-                html: '<div style="background-color: #4285F4; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white;"></div>',
-                iconSize: [20, 20]
-            });
-
-            userMarker = L.marker([16.5062, 80.6480], { icon: userIcon }).addTo(map);
-
-            // Initialize geocoder
-            geocoder = L.Control.Geocoder.nominatim();
-
-            // Add search control
-            L.Control.geocoder({
-                defaultMarkGeocode: false,
-                position: 'topleft',
-                placeholder: 'Search location...',
-                errorMessage: 'Nothing found.',
-                showResultIcons: true,
-                collapsed: true
-            }).on('markgeocode', function(e) {
-                const { center, name } = e.geocode;
-                updateUserLocation(center);
-                map.setView(center, 15);
-            }).addTo(map);
-        }
-
-        function getCurrentLocation() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        const pos = [position.coords.latitude, position.coords.longitude];
-                        updateUserLocation(pos);
-                        map.setView(pos, 15);
-                    },
-                    () => {
-                        alert('Error: The Geolocation service failed.');
-                    }
-                );
-            } else {
-                alert('Error: Your browser doesn\'t support geolocation.');
-            }
-        }
-
-        async function updateUserLocation(location) {
-            userMarker.setLatLng(location);
-            
-            try {
-                const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${location[0]}&lon=${location[1]}`);
-                const data = await response.json();
-                const address = data.display_name;
-                
-                document.getElementById('userLocation').textContent = address;
-                
-                // Update location in backend
-                const token = localStorage.getItem('token');
-                await fetch('http://localhost:3000/update-location', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({ location: address })
-                });
-            } catch (error) {
-                console.error('Error updating location:', error);
-            }
-        }
-
-        async function findNearbyStations() {
-            try {
-                const response = await fetch('http://localhost:3000/stations');
-                const stations = await response.json();
-                
-                // Clear existing markers
-                nearbyStations.forEach(marker => marker.remove());
-                nearbyStations = [];
-
-                // Add markers for each station
-                stations.forEach(station => {
-                    const stationIcon = L.divIcon({
-                        className: 'station-marker',
-                        html: `<div style="background-color: ${station.availablePorts > 0 ? '#4CAF50' : '#F44336'}; 
-                               width: 16px; height: 16px; border-radius: 50%; border: 2px solid white;"></div>`,
-                        iconSize: [16, 16]
-                    });
-
-                    const marker = L.marker([station.latitude, station.longitude], { icon: stationIcon })
-                        .addTo(map);
-
-                    const content = `
-                        <div class="station-info-window">
-                            <h3>${station.name}</h3>
-                            <p>${station.location}</p>
-                            <p>Power Output: ${station.powerOutput}</p>
-                            <p>Price: ₹${station.pricePerKWh}/kWh</p>
-                            <p>Available Ports: ${station.availablePorts}/${station.totalPorts}</p>
-                            <span class="station-status status-${station.availablePorts > 0 ? 'available' : 'busy'}">
-                                ${station.availablePorts > 0 ? 'Available' : 'Busy'}
-                            </span>
-                        </div>
-                    `;
-
-                    marker.bindPopup(content);
-                    nearbyStations.push(marker);
-                });
-            } catch (error) {
-                console.error('Error fetching stations:', error);
-            }
-        }
-
-        function showLocationUpdate() {
-            const searchControl = document.querySelector('.leaflet-control-geocoder');
-            if (searchControl) {
-                searchControl.click();
-            }
-        }
 
         // Authentication helper functions
         function checkAuth() {
@@ -506,7 +373,7 @@
                 const token = localStorage.getItem('token');
                 if (!token) return false;
 
-                const response = await fetch('http://localhost:3000/refresh-token', {
+                const response = await fetch('http://localhost:3001/refresh-token', {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`
@@ -532,6 +399,16 @@
             }
         }, 15 * 60 * 1000);
 
+        // Auto-refresh bookings every 20s while on this page
+        let bookingsRefreshTimer;
+        function startBookingsAutoRefresh() {
+            clearInterval(bookingsRefreshTimer);
+            bookingsRefreshTimer = setInterval(() => {
+                // light refresh to keep history up-to-date
+                loadUserProfile();
+            }, 20000);
+        }
+
         // Set up session timeout (1 hour)
         let sessionTimeout;
         function resetSessionTimeout() {
@@ -551,7 +428,7 @@
 
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch('http://localhost:3000/profile', {
+                const response = await fetch(`${window.location.origin}/profile`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -581,25 +458,21 @@
                 document.getElementById('userPhone').textContent = user.phone || 'Not provided';
                 document.getElementById('userLocation').textContent = user.location || 'Not provided';
 
-                // Update map location if user has provided one
-                if (user.location) {
-                    const geocoder = new google.maps.Geocoder();
-                    const response = await geocoder.geocode({ address: user.location });
-                    if (response.results[0]) {
-                        const location = response.results[0].geometry.location;
-                        updateUserLocation(location);
-                        map.setCenter(location);
-                    }
-                }
+                // No map update on profile page
 
-                // Update car information
-                if (car) {
-                    document.getElementById('carMake').textContent = car.make;
-                    document.getElementById('carModel').textContent = car.model;
-                    document.getElementById('carYear').textContent = car.year;
-                    document.getElementById('carBattery').textContent = `${car.batteryCapacity}kWh`;
-                } else {
-                    document.querySelector('.car-details').innerHTML = '<p>No car details provided</p>';
+                // Prefill car form
+                const carForm = document.getElementById('carForm');
+                if (carForm) {
+                    if (car) {
+                        carForm.make.value = car.make || '';
+                        carForm.model.value = car.model || '';
+                        carForm.year.value = car.year || '';
+                        carForm.batteryCapacity.value = car.batteryCapacity || '';
+                        carForm.carNumber.value = car.carNumber || user.carNumber || '';
+                    } else {
+                        carForm.reset();
+                        carForm.carNumber.value = user.carNumber || '';
+                    }
                 }
 
                 // Update bookings
@@ -610,33 +483,29 @@
                     bookingsList.innerHTML = bookings.map(booking => `
                         <div class="booking-card">
                             <div>
-                                <h3>${booking.stationName}</h3>
-                                <p>${booking.location}</p>
-                                <span class="booking-status status-${booking.status.toLowerCase()}">
-                                    ${booking.status}
+                                <h3>${booking.station?.name || 'Station ' + (booking.stationId || booking.station || '')}</h3>
+                                <p>${booking.station?.location || ''}</p>
+                                <span class="booking-status status-${(booking.status || '').toLowerCase()}">
+                                    ${booking.status || ''}
                                 </span>
                             </div>
                             <div>
-                                <div class="info-label">Date</div>
-                                <div class="info-value">${new Date(booking.date).toLocaleDateString()}</div>
-                                <div class="info-label">Time</div>
-                                <div class="info-value">${booking.startTime} - ${booking.endTime}</div>
+                                <div class="info-label">Start</div>
+                                <div class="info-value">${booking.startTime ? new Date(booking.startTime).toLocaleString() : '-'}</div>
+                                <div class="info-label">End</div>
+                                <div class="info-value">${booking.endTime ? new Date(booking.endTime).toLocaleString() : '-'}</div>
                             </div>
                             <div>
-                                <div class="info-label">Power Output</div>
-                                <div class="info-value">${booking.powerOutput}</div>
-                                <div class="info-label">Price</div>
-                                <div class="info-value">₹${booking.pricePerKWh}/kWh</div>
+                                <div class="info-label">Charging Speed</div>
+                                <div class="info-value">${booking.chargingSpeed || '-'}</div>
+                                <div class="info-label">Total Cost</div>
+                                <div class="info-value">${booking.totalCost ? '₹' + booking.totalCost : '-'}</div>
                             </div>
                             <div class="actions">
-                                ${booking.status === 'Booked' ? `
-                                    <button class="btn btn-danger" onclick="cancelBooking('${booking.id}')">
-                                        Cancel Booking
-                                    </button>
+                                ${(booking.status || '').toLowerCase() === 'confirmed' ? `
+                                    <button class="btn btn-danger" onclick=\"cancelBooking('${booking._id || booking.id}')\">Cancel Booking</button>
                                 ` : ''}
-                                <a href="BookingConfirmation.html?id=${booking.id}" class="btn btn-outline">
-                                    View Details
-                                </a>
+                                <a href="BookingConfirmation.html?id=${booking._id || booking.id}" class="btn btn-outline">View Details</a>
                             </div>
                         </div>
                     `).join('');
@@ -655,14 +524,14 @@
                     return;
                 }
 
-                const response = await fetch(`http://localhost:3000/bookings/${bookingId}`, {
+                const response = await fetch(`${window.location.origin}/bookings/${bookingId}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`
                     },
                     body: JSON.stringify({
-                        status: 'Cancelled'
+                        status: 'cancelled'
                     })
                 });
 
@@ -678,11 +547,47 @@
             }
         }
 
+        async function saveCarDetails(event) {
+            event.preventDefault();
+            try {
+                const token = localStorage.getItem('token');
+                const form = event.target;
+                const payload = {
+                    carNumber: form.carNumber.value.trim(),
+                    make: form.make.value.trim(),
+                    model: form.model.value.trim(),
+                    year: form.year.value.trim(),
+                    batteryCapacity: form.batteryCapacity.value.trim()
+                };
+                const resp = await fetch(`${window.location.origin}/car-details`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (!resp.ok) throw new Error('Failed to save car details');
+                await loadUserProfile();
+                alert('Car details updated');
+            } catch (err) {
+                console.error(err);
+                alert('Could not update car details');
+            }
+        }
+
         // Load profile when page loads
         window.onload = () => {
-            initMap();
             loadUserProfile();
+            startBookingsAutoRefresh();
         };
+
+        // Also refresh when tab becomes visible (e.g., back from confirmation)
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                loadUserProfile();
+            }
+        });
     </script>
 </body>
-</html> 
+</html>

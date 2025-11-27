@@ -13,33 +13,6 @@
                 window.location.href = 'Login.html';
             } else {
                 // Verify token by making a request to the profile endpoint
-                fetch('http://localhost:3000/profile', {
+                fetch('http://localhost:3001/profile', {
                     headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                })
-                .then(response => {
-                    if (response.ok) {
-                        window.location.href = 'User.html';
-                    } else {
-                        localStorage.removeItem('token');
-                        window.location.href = 'Login.html';
-                    }
-                })
-                .catch(() => {
-                    localStorage.removeItem('token');
-                    window.location.href = 'Login.html';
-                });
-            }
-        }
-
-        // Run auth check when page loads
-        window.onload = checkAuth;
-    </script>
-</head>
-<body>
-    <div style="text-align: center; margin-top: 50px;">
-        <h1>Loading...</h1>
-    </div>
-</body>
-</html> 
+                        'Authorization': `
